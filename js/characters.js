@@ -73,16 +73,19 @@ export class Player{
     this.len=[A.joints[B.larmL],A.joints[B.handL]];sampleInto('idle',0,this.o,true);
   }
   dispose(){this.uni.dispose();this.root.traverse(o=>o.material&&o.material.dispose());this.sk.dispose()}
-  // q: {x,z,y,f,act,t,k,dur,tb,hung} ; c: {ball:Vector3 of ball, holding, dr, defending, hoopX, arcade, big}
+  // Players lean into a push-off, back when braking and inward on a cut, from how their speed is changing.
+  leaning(vx,vz,f,dt){const k=1-Math.exp(-dt*14),ox=this.lvx||0,oz=this.lvz||0,big=Math.hypot(vx,vz)>16;this.lvx=big?0:ox+(vx-ox)*k;this.lvz=big?0:oz+(vz-oz)*k;const ax=big?0:(this.lvx-ox)/dt,az=big?0:(this.lvz-oz)/dt,j=1-Math.exp(-dt*9),lim=v=>Math.max(-.24,Math.min(.24,v));
+    this.lf=(this.lf||0)+(lim((ax*Math.sin(f)+az*Math.cos(f))*.016)-(this.lf||0))*j;this.lr=(this.lr||0)+(lim((ax*Math.cos(f)-az*Math.sin(f))*.015)-(this.lr||0))*j}
+  // q: {x,z,y,f,act,t,k,dur,tb,hung,hd} ; c: {ball:Vector3 of ball, holding, dr, defending, hoopX, arcade, big}
   update(q,c,dt){
-    const o=this.o;if(this.px!==null&&dt>0){const vx=(q.x-this.px)/dt,vz=(q.z-this.pz)/dt,s=Math.min(11,Math.hypot(vx,vz)),k=1-Math.exp(-dt*12);this.sp+=(s-this.sp)*k;const fw=vx*Math.sin(q.f)+vz*Math.cos(q.f),sd=vx*Math.cos(q.f)-vz*Math.sin(q.f);this.mv+=(fw-this.mv)*k;this.side+=(sd-this.side)*k}this.px=q.x;this.pz=q.z;
-    const act=q.act;if(act!==this.lastAct){this.prev.set(o);this.fadeT=0;this.lastAct=act}this.fadeT+=dt/(act==='dunk'||act==='shoot'?.1:.16);
+    const o=this.o;if(this.px!==null&&dt>0){const vx=(q.x-this.px)/dt,vz=(q.z-this.pz)/dt,s=Math.min(11,Math.hypot(vx,vz)),k=1-Math.exp(-dt*12);this.sp+=(s-this.sp)*k;this.leaning(vx,vz,q.f,dt);const fw=vx*Math.sin(q.f)+vz*Math.cos(q.f),sd=vx*Math.cos(q.f)-vz*Math.sin(q.f);this.mv+=(fw-this.mv)*k;this.side+=(sd-this.side)*k}this.px=q.x;this.pz=q.z;
+    const act=q.act;if(act==='spin'&&this.lastAct!=='spin')this.sd=q.hd<0?1:-1;const mv=act==='cross'||act==='back'||act==='spin'||act==='step',hs=this.hs=(this.hs??1)+((q.hd<0?-1:1)-(this.hs??1))*(1-Math.exp(-dt*17));if(act!==this.lastAct){this.prev.set(o);this.fadeT=0;this.lastAct=act}this.fadeT+=dt/(act==='dunk'||act==='shoot'?.1:.16);
     const sp=this.sp,S=this.scale*this.k*AM.refHip/ .95,back=this.mv<-.4&&sp>.6||Math.abs(this.side)>Math.abs(this.mv)*1.3&&sp>.5;this.idle+=dt;
     // locomotion
     const L=back||c.defending&&sp<2.6;let cad;
     if(L){this.ph+=dt*Math.max(.6,sp/2.4);sampleInto('defend',(this.mv<-.2?-1:1)*this.ph*AM.clips.defend.n,o,true)}
-    else{const wR=ease((sp-2)/2.6),wW=ease(sp/1.3);cad=sp/(1.35*(1-wR)+3.5*wR)*(1-wR*.12);this.ph+=dt*Math.max(cad,0);sampleInto(c.holding?'stance':'idle',this.idle*30*(c.holding?.5:.7),o,true);if(wW>0){sampleInto('jog',this.ph*AM.clips.jog.n,t1,true);if(wR>0){sampleInto(c.holding?'runB':'run',this.ph*AM.clips.run.n+.3,t2,true);mixInto(t1,t2,wR)}mixInto(o,t1,wW)}}
-    let ikR=0,ikL=0,spin=0,flip=0,tilt=0,yo=0;const TR=v5,TL=v6,fx=Math.sin(q.f),fz=Math.cos(q.f),H=this.pl.h,loc=(v,r,u,f)=>v.set(q.x+fx*f-fz*r,q.y+u,q.z+fz*f+fx*r); // r = to the player's right
+    else{const wR=ease((sp-2)/2.6),wW=ease(sp/1.3);cad=sp/(1.35*(1-wR)+3.5*wR)*(1-wR*.12);this.ph+=dt*Math.max(cad,0);sampleInto(c.holding?'stance':'idle',this.idle*30*(c.holding?.5:.7),o,true);if(wW>0){sampleInto('jog',this.ph*AM.clips.jog.n,t1,true);if(wR>0){sampleInto(c.holding&&hs>0?'runB':'run',this.ph*AM.clips.run.n+.3,t2,true);mixInto(t1,t2,wR)}mixInto(o,t1,wW)}}
+    let ikR=0,ikL=0,spin=0,flip=0,tilt=0,yo=0;const TR=v5,TL=v6,turn=act==='spin'?this.sd*-ease(q.t/.46)*Math.PI*2:0,fx=Math.sin(q.f+turn),fz=Math.cos(q.f+turn),H=this.pl.h,loc=(v,r,u,f)=>v.set(q.x+fx*f-fz*r,q.y+u,q.z+fz*f+fx*r); // r = to the player's right
     const full=(clip,f)=>{sampleInto(clip,f,o,false)};
     if(act==='shoot')full('shoot',4+q.t*30*.96);
     else if(act==='layup'){full('layup',19+q.t*30*.98);const y=o[NB*4+1],R=AM.refHip;if(y>R)o[NB*4+1]=R+(y-R)*.55}
@@ -92,6 +95,7 @@ export class Player{
       const w=ease(s*4),wind=kind===3?Math.sin(s*Math.PI)*1:0;ikR=w;loc(TR,.18+wind*.5,H*(.75+.5*ease((s-.15)/.5))-wind*.5,.3-.35*Math.sin(Math.min(1,s*1.3)*Math.PI));if(kind===0||kind===2){ikL=w;loc(TL,-.12,H*(.75+.5*ease((s-.15)/.5)),.35-.35*Math.sin(Math.min(1,s*1.3)*Math.PI))}
       if(s>.82){const u=ease((s-.82)/.18);v4.set(c.hoopX-Math.sign(c.hoopX)*.18,3.13,0);TR.lerp(v4,u);if(ikL){v4.z=.14;TL.lerp(v4,u)}}if(flip||spin){ikR*=1-tuck*.0}}
     else if(act==='fall'){const s=q.t;tilt=-ease(s/.3)*1.32*(1-ease((s-.95)/.5));yo=-ease(s/.3)*.1*this.pl.h*(1-ease((s-.95)/.5));sampleInto('stance',0,t1,false);mixInto(o,t1,.5);loc(TR,.6,.5,-.5);}
+    else if(act==='stun'){const w=Math.sin(Math.min(1,q.t/.45)*Math.PI);tilt=-w*.2;sampleInto('stance',0,t1,false);mixInto(o,t1,.6*w);ikR=ikL=w*.8;loc(TR,.75,H*.62,.1);loc(TL,-.75,H*.68,.05)}
     else if(act==='cheer'){full(this.pl.star||hash(this.pl.name)%2?'cheer':'dance',(q.t*30)%(AM.clips.cheer.n));}
     else if(act==='pass'){sampleInto('pass',8+q.t*46,t1,false);mixInto(o,t1,ease(q.t/.08)*ease((.45-q.t)/.12),UP)}
     else if(act==='shove'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=ikL=w;loc(TR,.2,H*.72,.7);loc(TL,-.2,H*.72,.7)}
@@ -101,19 +105,19 @@ export class Player{
     // write bones
     for(let i=0;i<NB;i++)this.bones[i].quaternion.set(o[i*4],o[i*4+1],o[i*4+2],o[i*4+3]);const hb=this.bones[0].position;hb.set(o[NB*4]*this.k,o[NB*4+1]*this.k,o[NB*4+2]*this.k);
     this.bones[B.head].scale.setScalar(c.big?1.7:1);
-    const r=this.root,hh=H*.55;r.position.set(q.x,q.y+yo,q.z);r.rotation.set(0,q.f+spin,0);this.tilt.rotation.set(tilt+flip,0,0);this.tilt.position.set(0,flip?hh-Math.cos(flip)*hh:0,flip?-Math.sin(flip)*hh:0);
+    const r=this.root,hh=H*.55;r.position.set(q.x,q.y+yo,q.z);r.rotation.set(0,q.f+spin+turn,0);const lk=!act||mv||act==='steal'||act==='pass'?1:0;this.lk=(this.lk||0)+(lk-(this.lk||0))*Math.min(1,dt*12);this.tilt.rotation.set(tilt+flip+(this.lf||0)*this.lk,0,-(this.lr||0)*this.lk);this.tilt.position.set(0,flip?hh-Math.cos(flip)*hh:0,flip?-Math.sin(flip)*hh:0);
     // head follows the ball
     let ly=Math.atan2(c.ball.x-q.x,c.ball.z-q.z)-q.f;ly=((ly+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;ly=Math.max(-1,Math.min(1,ly))*(act&&act!=='pass'?.2:1)*(Math.abs(ly)>2.4?0:1);this.look+=(ly-this.look)*Math.min(1,dt*8);q1.setFromAxisAngle(v1.set(0,1,0),this.look*.45);this.bones[B.neck].quaternion.premultiply(q1);this.bones[B.head].quaternion.premultiply(q1);
     for(const s of'LR'){const z=s==='L'?1:-1;q1.setFromAxisAngle(v1.set(.35,0,1).normalize(),-z*(c.holding||act==='shoot'?.35:.6-.5*(this.rx||0)));this.bones[B['fing'+s]].quaternion.multiply(q1)}
     r.updateMatrixWorld(true);
     // hands
     this.ballY=null;
-    if(c.holding&&(act===''||act==='steal')){const u=((c.dr%1)+1)%1,run=ease(sp/4),yT=H*(.47+.05*run),bh=.12,a=Math.abs(2*u-1),y=bh+(yT-bh)*Math.pow(a,.75);const br=.3+.04*run,bf=.34+.16*run;c.out.set(q.x+fx*bf-fz*br,y,q.z+fz*bf+fx*br);
-      loc(TR,br,Math.max(y,yT*.74)+.1,bf-.06);ikR=1;this.pal=1}
+    if(c.holding&&(act===''||act==='steal'||mv)){const u=((c.dr%1)+1)%1,run=ease(sp/4),yT=H*(.47+.05*run),bh=.12,a=Math.abs(2*u-1),swap=1-Math.min(1,Math.abs(hs)),y=(bh+(yT-bh)*Math.pow(a,.75))*(1-swap)+(bh+.1+(act==='back'?.25:0))*swap,br=(.3+.04*run)*hs,bf=(.34+.16*run)*(1-swap)+(act==='back'?-.3:.42)*swap;c.out.set(q.x+fx*bf-fz*br,y,q.z+fz*bf+fx*br);
+      const hy=Math.max(y,yT*.74)+.1,wr=ease(hs*1.6+.3),wl=ease(-hs*1.6+.3);loc(TR,br,hy,bf-.06);loc(TL,br,hy,bf-.06);ikR=wr;ikL=wl;if(sp<3||mv){if(wr<.5){this.reach('R',loc(v4.clone(),.34,H*.55,.28),.7*(1-wr))}else this.reach('L',loc(v4.clone(),-.34,H*.55,.28),.7*(1-wl))}}
     const pre=(act==='shoot'&&q.t<.3||act==='layup'&&q.t<.4)&&c.holding;
     if(ikR>0)this.reach('R',TR,ikR);if(ikL>0)this.reach('L',TL,ikL);
     this.tip('R',this.handR);this.tip('L',this.handL);
-    if(c.holding&&act&&act!=='steal'){if(act==='dunk'&&!(q.k===0||q.k===2)||act==='layup'&&q.t>.42)c.out.copy(this.handR);else c.out.copy(this.handR).add(this.handL).multiplyScalar(.5);if(act==='shoot'&&q.t>.3)c.out.y+=.08;else if(act==='dunk'||act==='layup')c.out.y+=.08;if(q.t<.22&&this.lastBall)c.out.lerpVectors(this.lastBall,c.out,ease(q.t/.22));
+    if(c.holding&&act&&act!=='steal'&&!mv){if(act==='dunk'&&!(q.k===0||q.k===2)||act==='layup'&&q.t>.42)c.out.copy(this.handR);else c.out.copy(this.handR).add(this.handL).multiplyScalar(.5);if(act==='shoot'&&q.t>.3)c.out.y+=.08;else if(act==='dunk'||act==='layup')c.out.y+=.08;if(q.t<.22&&this.lastBall)c.out.lerpVectors(this.lastBall,c.out,ease(q.t/.22));
       if(pre){this.reach('R',v5.set(c.out.x-fz*.12,c.out.y-.03,c.out.z+fx*.12),.8);this.reach('L',v6.set(c.out.x+fz*.12,c.out.y-.03,c.out.z-fx*.12),.8)}}
     else if(c.holding)(this.lastBall||=V()).copy(c.out);
   }
