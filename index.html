@@ -4,16 +4,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mary Jam"><meta name="theme-color" content="#0b1a3a">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=b72f3439">
-<script>window.MJV="?v=b72f3439"</script>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","./js/arena.js":"./js/arena.js?v=b72f3439","./js/audio.js":"./js/audio.js?v=b72f3439","./js/characters.js":"./js/characters.js?v=b72f3439","./js/commentary.js":"./js/commentary.js?v=b72f3439","./js/input.js":"./js/input.js?v=b72f3439","./js/logos.js":"./js/logos.js?v=b72f3439","./js/music.js":"./js/music.js?v=b72f3439","./js/net.js":"./js/net.js?v=b72f3439","./js/nozoom.js":"./js/nozoom.js?v=b72f3439","./js/sim.js":"./js/sim.js?v=b72f3439","./js/teams.js":"./js/teams.js?v=b72f3439","./js/view.js":"./js/view.js?v=b72f3439"}}</script>
+<link rel="stylesheet" href="style.css?v=2439e33b">
+<script>window.MJV="?v=2439e33b"</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","./js/arena.js":"./js/arena.js?v=2439e33b","./js/audio.js":"./js/audio.js?v=2439e33b","./js/characters.js":"./js/characters.js?v=2439e33b","./js/commentary.js":"./js/commentary.js?v=2439e33b","./js/input.js":"./js/input.js?v=2439e33b","./js/logos.js":"./js/logos.js?v=2439e33b","./js/music.js":"./js/music.js?v=2439e33b","./js/net.js":"./js/net.js?v=2439e33b","./js/nozoom.js":"./js/nozoom.js?v=2439e33b","./js/ref.js":"./js/ref.js?v=2439e33b","./js/sim.js":"./js/sim.js?v=2439e33b","./js/teams.js":"./js/teams.js?v=2439e33b","./js/view.js":"./js/view.js?v=2439e33b"}}</script>
 </head><body data-screen="load">
 <canvas id="c"></canvas><div id="shade"></div>
 <main id="ui">
 <section id="load"><h1>Mary Jam</h1><div class="bar"><i id="lb"></i></div><p id="lt">Getting the arena ready</p></section>
 <section id="home"><h1>Mary Jam</h1><nav><button class="big" data-go="setup">Play</button><button data-go="friends">Play with friends</button><button data-go="mary">Change name and look</button><button data-go="options">Options</button></nav></section>
 <section id="setup" class="panel"><header><button class="back" data-go="home">Back</button><h2 id="st">Choose a game</h2></header><div class="body">
- <div class="modes" role="radiogroup" aria-label="Mode"><button data-mode="arcade"><b>Arcade</b><span>2-on-2. Giant dunks, shoves, turbo and a ball that catches fire.</span></button><button data-mode="real"><b>Realistic</b><span>Real speed, shot clock and out of bounds.</span></button></div>
+ <div class="modes" role="radiogroup" aria-label="Mode"><button data-mode="arcade"><b>Arcade</b><span>2-on-2. Giant dunks, shoves, turbo and a ball that catches fire.</span></button><button data-mode="real"><b>Realistic</b><span>Real speed, fouls, free throws and out of bounds.</span></button></div>
  <div class="row" id="sizes"><label>Team size</label><div class="seg" data-key="n"><button data-v="1">1-on-1</button><button data-v="3">3-on-3</button><button data-v="5">5-on-5</button></div></div>
  <div class="vs"><div class="pick" data-side="0"><button class="ar" aria-label="Previous team">&lsaquo;</button><div><canvas width="200" height="200"></canvas><b></b><small></small></div><button class="ar" aria-label="Next team">&rsaquo;</button></div><i>vs</i><div class="pick" data-side="1"><button class="ar" aria-label="Previous team">&lsaquo;</button><div><canvas width="200" height="200"></canvas><b></b><small></small></div><button class="ar" aria-label="Next team">&rsaquo;</button></div></div>
  <div class="row"><label>Computer players</label><div class="seg" data-key="level"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div></div>
@@ -40,4 +40,4 @@
 <section id="paused" class="card"><h2>Paused</h2><button class="big" id="resume">Keep playing</button><button id="pmusic" hidden>Music: on</button><button id="quit">Leave game</button></section>
 <section id="over" class="card"><h2 id="ot"></h2><p id="os"></p><p id="op"></p><button class="big" id="again">Play again</button><button id="oh">Home</button></section>
 <div id="turn">Turn your device sideways to play</div>
-</main><script type="module" src="js/main.js?v=b72f3439"></script></body></html>
+</main><script type="module" src="js/main.js?v=2439e33b"></script></body></html>

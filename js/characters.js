@@ -100,6 +100,7 @@ export class Player{
     else if(act==='pass'){sampleInto('pass',8+q.t*46,t1,false);mixInto(o,t1,ease(q.t/.08)*ease((.45-q.t)/.12),UP)}
     else if(act==='shove'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=ikL=w;loc(TR,.2,H*.72,.7);loc(TL,-.2,H*.72,.7)}
     else if(act==='steal'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=w;loc(TR,-.15,H*.45,.75)}
+    else if(act==='sign'&&c.sign)[ikR,ikL]=c.sign.arms(q,H,loc,TR,TL); // the referee, see ref.js
     // celebrating after a basket: arms only, so it works while running back on defence
     const ce=this.cel;if(ce){ce.t+=dt;if(c.holding||act&&act!=='cheer'||ce.t>ce.dur)this.cel=null;else if(!act&&ce.t>0){const t=ce.t,w=ease(t/.22)*ease((ce.dur-t)/.4);ikR=w;
       if(ce.k==='arms'){const b=Math.sin(t*10)*.05;ikL=w;loc(TR,.3,H*1.17+b,.12);loc(TL,-.3,H*1.17+b,.12)}else if(ce.k==='pump'){const b=.5+.5*Math.cos(t*15);loc(TR,.3,H*(.76+.24*b),.34)}
