@@ -1,4 +1,5 @@
 // Touch, keyboard and controllers all become the same small set of actions.
+import './nozoom.js';
 export const inp={mx:0,mz:0,turbo:false,shoot:false,pass:0,steal:0};
 const keys=new Set(),touch={mx:0,mz:0,turbo:false,shoot:false};let padPrev={};export let kind=matchMedia('(pointer:coarse)').matches?'touch':'keys';
 const MAP={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',Space:'shoot',KeyJ:'shoot',KeyK:'pass',KeyE:'pass',KeyL:'steal',KeyF:'steal',ShiftLeft:'turbo',ShiftRight:'turbo'};
