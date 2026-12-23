@@ -3,14 +3,14 @@ import * as T from 'three';
 import {hash,KITS} from './teams.js';import {drawEmblem,FONT} from './logos.js';export {drawEmblem};
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 let G,BIN,AM,AB,NB,B={};const TX={};
-const tl=new T.TextureLoader(),load=(n,srgb=true,flip=true)=>new Promise((r,j)=>tl.load('assets/'+n,t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.flipY=flip;t.anisotropy=4;r(TX[n.split('.')[0]]=t)},undefined,j));
+const tl=new T.TextureLoader(),load=(n,srgb=true,flip=true)=>new Promise((r,j)=>tl.load('assets/'+n+(window.MJV||''),t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.flipY=flip;t.anisotropy=4;r(TX[n.split('.')[0]]=t)},undefined,j));
 export const HAIR={f:['curly01','ponytail01','braid01','bob02','long01','afro01','short02'],m:['none','short01','afro01','short04','short02']};
 export const HAIRNAME={curly01:'Long curly',ponytail01:'Ponytail',braid01:'Braid',bob02:'Bob',long01:'Long',afro01:'Afro',short02:'Short'};
-export const SKINS=[['skin_fC','#ffffff'],['skin_fC','#fbe0cb'],['skin_fC','#e3c39a'],['skin_fA','#ffe6d8'],['skin_fA','#c9a596']];
+export const SKINS=[['skin_fC','#ffffff',1.32],['skin_fC','#fce4c2',1.08],['skin_fC','#e6c79f'],['skin_fA','#ffe6d8'],['skin_fA','#c9a596']]; // picture, tint, brightness
 export const HAIRCOL=['#1b1512','#3a2417','#6b4326','#a8743c','#d9b46c','#8e2f1a'];
 export async function loadCharacters(prog=()=>{}){
   const names=['skin_mA.jpg','skin_mC.jpg','skin_mS.jpg','skin_fA.jpg','skin_fC.jpg','brow.webp','eye.jpg','shoes.jpg',...['curly01','afro01','short01','short02','short04','ponytail01','braid01','bob02','long01'].map(h=>`hair_${h}.webp`)];let n=0;const total=names.length+6,tick=x=>{prog(++n/total);return x};
-  const j=f=>fetch('assets/'+f).then(r=>r.json()).then(tick),b=f=>fetch('assets/'+f).then(r=>r.json()).then(o=>{const t=atob(o.b64),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer}).then(tick);
+  const j=f=>fetch('assets/'+f+(window.MJV||'')).then(r=>r.json()).then(tick),b=f=>fetch('assets/'+f+(window.MJV||'')).then(r=>r.json()).then(o=>{const t=atob(o.b64),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer}).then(tick);
   const r=await Promise.all([j('players.json'),b('players.data.json'),j('anims.json'),b('anims.data.json'),load('suit_normal.jpg',false).then(tick),load('suit_ao.jpg',false).then(tick),...names.map(x=>load(x).then(tick))]);
   G=r[0];BIN=r[1];AM=r[2];AB=new Int16Array(r[3]);NB=G.bones.length;G.bones.forEach((x,i)=>B[x[0]]=i);
 }
@@ -48,11 +48,11 @@ export class Player{
     this.root=new T.Group();this.tilt=new T.Group();this.root.add(this.tilt);this.scale=pl.h/A.height;this.tilt.scale.setScalar(this.scale);
     this.bones=G.bones.map((b,i)=>{const o=new T.Bone(),q=A.joints[i],p=b[1]<0?[0,0,0]:A.joints[b[1]];o.position.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]);return o});G.bones.forEach((b,i)=>b[1]>=0&&this.bones[b[1]].add(this.bones[i]));this.tilt.add(this.bones[0]);
     this.root.updateMatrixWorld(true);this.root.position.set(0,0,0);const inv=this.bones.map((b,i)=>new T.Matrix4().makeTranslation(-A.joints[i][0],-A.joints[i][1],-A.joints[i][2]));this.sk=new T.Skeleton(this.bones,inv);
-    let skin,tint;if(girl)[skin,tint]=SKINS[pl.skin??1];else{skin={m0:'skin_mA',m1:h%5<3?'skin_mA':'skin_mC',m2:h%2?'skin_mC':'skin_mS',m3:'skin_mA'}[this.arch];tint=skin==='skin_mA'?['#ffffff','#ffd9c4','#e2c0b0','#fff0e6'][(h>>>4)%4]:['#ffffff','#f1d6c2','#e0b795'][(h>>>4)%3]}
+    let skin,tint,lit=1;if(girl)[skin,tint,lit=1]=SKINS[pl.skin??1];else{skin={m0:'skin_mA',m1:h%5<3?'skin_mA':'skin_mC',m2:h%2?'skin_mC':'skin_mS',m3:'skin_mA'}[this.arch];tint=skin==='skin_mA'?['#ffffff','#ffd9c4','#e2c0b0','#fff0e6'][(h>>>4)%4]:['#ffffff','#f1d6c2','#e0b795'][(h>>>4)%3]}
     const bald=skin==='skin_mA',hair=girl?pl.hair:pl.hair||(bald?['none','none','afro01','short01','none'][(h>>>7)%5]:['short01','short04','short02','short01'][(h>>>7)%4]);
     const hc=girl?HAIRCOL[pl.hairCol??1]:HAIRCOL[bald?0:(h>>>9)%3];const std=o=>new T.MeshStandardMaterial(o);
     const uni=this.uni=uniform(t,pl,home,opt.img),cloth={map:uni,normalMap:TX.suit_normal,normalScale:new T.Vector2(1.1,1.1),aoMap:TX.suit_ao,roughness:.82,envMapIntensity:.7,side:T.DoubleSide};
-    const mats={body:rimLight(std({map:TX[skin],color:tint,roughness:.52,envMapIntensity:.75})),jersey:rimLight(std(cloth)),eyes:std({map:TX.eye,roughness:.12,envMapIntensity:1.4}),brows:std({map:TX.brow,color:girl?new T.Color(hc).multiplyScalar(.35):hc,transparent:true,depthWrite:false,roughness:.9}),shoes:std({map:TX.shoes,color:home?new T.Color('#ffffff').lerp(new T.Color(t.c2),.35):'#ffffff',roughness:.5}),socks:std({color:'#f2f2f0',roughness:.95})};mats.shorts=mats.jersey;mats.belt=rimLight(std({color:uni.trim,normalMap:TX.suit_normal,roughness:.8,side:T.DoubleSide}));
+    const mats={body:rimLight(std({map:TX[skin],color:new T.Color(tint).multiplyScalar(lit),roughness:.52,envMapIntensity:.75})),jersey:rimLight(std(cloth)),eyes:std({map:TX.eye,roughness:.12,envMapIntensity:1.4}),brows:std({map:TX.brow,color:girl?new T.Color(hc).multiplyScalar(.35):hc,transparent:true,depthWrite:false,roughness:.9}),shoes:std({map:TX.shoes,color:home?new T.Color('#ffffff').lerp(new T.Color(t.c2),.35):'#ffffff',roughness:.5}),socks:std({color:'#f2f2f0',roughness:.95})};mats.shorts=mats.jersey;mats.belt=rimLight(std({color:uni.trim,normalMap:TX.suit_normal,roughness:.8,side:T.DoubleSide}));
     if(girl){const h=new T.Color(hc).multiplyScalar(.8),f=mats.body.onBeforeCompile;mats.body.customProgramCacheKey=()=>'scalp';mats.body.onBeforeCompile=s=>{f(s);s.uniforms.hcol={value:h};s.vertexShader='attribute float scalp;varying float vSc;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSc=scalp;');s.fragmentShader='varying float vSc;uniform vec3 hcol;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,hcol,smoothstep(.15,.95,vSc)*.92);')}}
     const add=(p,m,sh=true)=>{const s=new T.SkinnedMesh(geo(this.arch,p),m);s.bind(this.sk,new T.Matrix4());s.frustumCulled=false;s.castShadow=sh;s.receiveShadow=true;this.tilt.add(s);return s};
     this.mesh={};for(const p of['body','jersey','shorts','belt','shoes','socks','eyes','brows'])this.mesh[p]=add(p,mats[p],!/eyes|brows|socks|belt/.test(p));

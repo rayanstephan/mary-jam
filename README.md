@@ -15,3 +15,5 @@ It is a fan-made game for family fun. It is not commercial, and it is not connec
 - Logo silhouettes: [game-icons.net](https://game-icons.net) by its contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloured and placed in badges.
 - Lettering: Anton (SIL Open Font License).
 - Libraries in `lib/`: three.js and PeerJS (MIT).
+
+- Before pushing, run `python3 tools/stamp.py` so players get the new files straight away.
