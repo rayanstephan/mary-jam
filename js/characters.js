@@ -33,7 +33,6 @@ function uniform(t,pl,home,img){const S=1024,c=document.createElement('canvas');
   const last=pl.name.replace(/ (Jr\.|III|II)$/,'').split(' ').slice(-1)[0].toUpperCase();
   txt(t.name.toUpperCase(),572,170,40,190,5);txt(String(pl.num),572,262,132,170,12);txt(last,182,112,30,150,2);txt(String(pl.num),182,222,165,200,13);
   // shorts
-  for(const[a,b]of[[18,398],[432,806]]){x.fillStyle=trim;x.fillRect(a,424,b-a,34);x.fillStyle=trim2;x.fillRect(a,458,b-a,5)}
   x.save();x.fillStyle=trim;x.beginPath();x.moveTo(205,440);x.lineTo(238,440);x.lineTo(262,780);x.lineTo(205,780);x.fill();x.beginPath();x.moveTo(596,440);x.lineTo(630,440);x.lineTo(630,780);x.lineTo(574,780);x.fill();x.restore();
   drawEmblem(x,130,640,34,t,img);drawEmblem(x,690,640,34,t,img);
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;tex.trim=trim;return tex}
@@ -90,7 +89,7 @@ export class Player{
     else if(act==='shove'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=ikL=w;loc(TR,.2,H*.72,.7);loc(TL,-.2,H*.72,.7)}
     else if(act==='steal'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=w;loc(TR,-.15,H*.45,.75)}
     if(this.fadeT<1)mixInto(o,this.prev,1-ease(this.fadeT));
-    {const w=(act===''&&!c.holding&&!c.defending?1:0)*(1-ease(sp/1.1));this.rx=(this.rx||0)+(w-(this.rx||0))*Math.min(1,dt*7);if(this.rx>.01){if(!RP){RP=buf();for(let i=0;i<NB;i++)RP[i*4+3]=1;const set=(n,e)=>{q1.setFromEuler(new T.Euler(...e));q1.toArray(RP,B[n]*4)};for(const s of'LR'){const z=s==='L'?1:-1;set('uarm'+s,[.06,0,-z*.62]);set('larm'+s,[-.32,z*.1,-z*.02]);set('hand'+s,[0,0,z*.05])}RM=G.bones.map(b=>/uarm|larm|hand/.test(b[0])?1:0)}mixInto(o,RP,this.rx,RM)}}
+    {const w=(act===''&&!c.holding&&!c.defending?1:0)*(1-ease(sp/1.1));this.rx=(this.rx||0)+(w-(this.rx||0))*Math.min(1,dt*7);if(this.rx>.01){if(!RP){RP=buf();for(let i=0;i<NB;i++)RP[i*4+3]=1;const set=(n,e,tw,z)=>{q1.setFromEuler(new T.Euler(...e));if(tw)q1.multiply(q2.setFromAxisAngle(v1.set(z,-1,0).normalize(),z*tw));q1.toArray(RP,B[n]*4)};for(const s of'LR'){const z=s==='L'?1:-1;set('uarm'+s,[.06,0,-z*.8]);set('larm'+s,[-.2,0,z*.04],.55,z);set('hand'+s,[0,0,0],.55,z)}RP[NB*4+1]=AM.refHip;RM=G.bones.map(b=>/uarm|larm|hand/.test(b[0])?1:/fing|thumb/.test(b[0])?0:.65)}mixInto(o,RP,this.rx,RM)}}
     // write bones
     for(let i=0;i<NB;i++)this.bones[i].quaternion.set(o[i*4],o[i*4+1],o[i*4+2],o[i*4+3]);const hb=this.bones[0].position;hb.set(o[NB*4]*this.k,o[NB*4+1]*this.k,o[NB*4+2]*this.k);
     this.bones[B.head].scale.setScalar(c.big?1.7:1);
