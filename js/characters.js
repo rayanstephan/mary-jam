@@ -4,12 +4,12 @@ import {hash,KITS} from './teams.js';import {drawEmblem,FONT} from './logos.js';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 let G,BIN,AM,AB,NB,B={};const TX={};
 const tl=new T.TextureLoader(),load=(n,srgb=true,flip=true)=>new Promise((r,j)=>tl.load('assets/'+n,t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.flipY=flip;t.anisotropy=4;r(TX[n.split('.')[0]]=t)},undefined,j));
-export const HAIR={f:['ponytail01','braid01','bob02','long01','afro01','short02'],m:['none','short01','afro01','short04','short02']};
-export const HAIRNAME={ponytail01:'Ponytail',braid01:'Braid',bob02:'Bob',long01:'Long',afro01:'Afro',short02:'Short'};
-export const SKINS=[['skin_fC','#ffffff'],['skin_fC','#fbe0cb'],['skin_fC','#e0b595'],['skin_fA','#ffe6d8'],['skin_fA','#c9a596']];
+export const HAIR={f:['curly01','ponytail01','braid01','bob02','long01','afro01','short02'],m:['none','short01','afro01','short04','short02']};
+export const HAIRNAME={curly01:'Long curly',ponytail01:'Ponytail',braid01:'Braid',bob02:'Bob',long01:'Long',afro01:'Afro',short02:'Short'};
+export const SKINS=[['skin_fC','#ffffff'],['skin_fC','#fbe0cb'],['skin_fC','#e3c39a'],['skin_fA','#ffe6d8'],['skin_fA','#c9a596']];
 export const HAIRCOL=['#1b1512','#3a2417','#6b4326','#a8743c','#d9b46c','#8e2f1a'];
 export async function loadCharacters(prog=()=>{}){
-  const names=['skin_mA.jpg','skin_mC.jpg','skin_mS.jpg','skin_fA.jpg','skin_fC.jpg','brow.webp','eye.jpg','shoes.jpg',...['afro01','short01','short02','short04','ponytail01','braid01','bob02','long01'].map(h=>`hair_${h}.webp`)];let n=0;const total=names.length+6,tick=x=>{prog(++n/total);return x};
+  const names=['skin_mA.jpg','skin_mC.jpg','skin_mS.jpg','skin_fA.jpg','skin_fC.jpg','brow.webp','eye.jpg','shoes.jpg',...['curly01','afro01','short01','short02','short04','ponytail01','braid01','bob02','long01'].map(h=>`hair_${h}.webp`)];let n=0;const total=names.length+6,tick=x=>{prog(++n/total);return x};
   const j=f=>fetch('assets/'+f).then(r=>r.json()).then(tick),b=f=>fetch('assets/'+f).then(r=>r.json()).then(o=>{const t=atob(o.b64),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer}).then(tick);
   const r=await Promise.all([j('players.json'),b('players.data.json'),j('anims.json'),b('anims.data.json'),load('suit_normal.jpg',false).then(tick),load('suit_ao.jpg',false).then(tick),...names.map(x=>load(x).then(tick))]);
   G=r[0];BIN=r[1];AM=r[2];AB=new Int16Array(r[3]);NB=G.bones.length;G.bones.forEach((x,i)=>B[x[0]]=i);
@@ -52,11 +52,11 @@ export class Player{
     const bald=skin==='skin_mA',hair=girl?pl.hair:pl.hair||(bald?['none','none','afro01','short01','none'][(h>>>7)%5]:['short01','short04','short02','short01'][(h>>>7)%4]);
     const hc=girl?HAIRCOL[pl.hairCol??1]:HAIRCOL[bald?0:(h>>>9)%3];const std=o=>new T.MeshStandardMaterial(o);
     const uni=this.uni=uniform(t,pl,home,opt.img),cloth={map:uni,normalMap:TX.suit_normal,normalScale:new T.Vector2(1.1,1.1),aoMap:TX.suit_ao,roughness:.82,envMapIntensity:.7,side:T.DoubleSide};
-    const mats={body:rimLight(std({map:TX[skin],color:tint,roughness:.52,envMapIntensity:.75})),jersey:rimLight(std(cloth)),eyes:std({map:TX.eye,roughness:.12,envMapIntensity:1.4}),brows:std({map:TX.brow,color:hc,transparent:true,depthWrite:false,roughness:.9}),shoes:std({map:TX.shoes,color:home?new T.Color('#ffffff').lerp(new T.Color(t.c2),.35):'#ffffff',roughness:.5}),socks:std({color:'#f2f2f0',roughness:.95})};mats.shorts=mats.jersey;mats.belt=rimLight(std({color:uni.trim,normalMap:TX.suit_normal,roughness:.8,side:T.DoubleSide}));
+    const mats={body:rimLight(std({map:TX[skin],color:tint,roughness:.52,envMapIntensity:.75})),jersey:rimLight(std(cloth)),eyes:std({map:TX.eye,roughness:.12,envMapIntensity:1.4}),brows:std({map:TX.brow,color:girl?new T.Color(hc).multiplyScalar(.35):hc,transparent:true,depthWrite:false,roughness:.9}),shoes:std({map:TX.shoes,color:home?new T.Color('#ffffff').lerp(new T.Color(t.c2),.35):'#ffffff',roughness:.5}),socks:std({color:'#f2f2f0',roughness:.95})};mats.shorts=mats.jersey;mats.belt=rimLight(std({color:uni.trim,normalMap:TX.suit_normal,roughness:.8,side:T.DoubleSide}));
     if(girl){const h=new T.Color(hc).multiplyScalar(.8),f=mats.body.onBeforeCompile;mats.body.customProgramCacheKey=()=>'scalp';mats.body.onBeforeCompile=s=>{f(s);s.uniforms.hcol={value:h};s.vertexShader='attribute float scalp;varying float vSc;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSc=scalp;');s.fragmentShader='varying float vSc;uniform vec3 hcol;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,hcol,smoothstep(.15,.95,vSc)*.92);')}}
     const add=(p,m,sh=true)=>{const s=new T.SkinnedMesh(geo(this.arch,p),m);s.bind(this.sk,new T.Matrix4());s.frustumCulled=false;s.castShadow=sh;s.receiveShadow=true;this.tilt.add(s);return s};
     this.mesh={};for(const p of['body','jersey','shorts','belt','shoes','socks','eyes','brows'])this.mesh[p]=add(p,mats[p],!/eyes|brows|socks|belt/.test(p));
-    if(hair&&hair!=='none'){const m=std({map:TX['hair_'+hair],color:new T.Color(hc).multiplyScalar(1.5),roughness:.55,alphaTest:.35,side:T.DoubleSide,envMapIntensity:.8});this.mesh.hair=add('hair_'+hair,m)}
+    if(hair&&hair!=='none'){const m=std({map:TX['hair_'+hair],color:new T.Color(hc).multiplyScalar(hair==='curly01'?3.4:1.5),roughness:hair==='curly01'?.72:.55,alphaTest:hair==='curly01'?.28:.35,side:T.DoubleSide,envMapIntensity:hair==='curly01'?.45:.8});this.mesh.hair=add('hair_'+hair,m)}
     this.o=buf();this.prev=buf();this.fadeT=1;this.lastAct='';this.ph=(h%100)/100;this.sp=0;this.mv=0;this.side=0;this.k=A.joints[0][1]/AM.refHip;this.look=0;this.handR=V();this.handL=V();this.px=null;this.idle=h%50;
     this.len=[A.joints[B.larmL],A.joints[B.handL]];sampleInto('idle',0,this.o,true);
   }
@@ -85,14 +85,14 @@ export class Player{
     else if(act==='shove'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=ikL=w;loc(TR,.2,H*.72,.7);loc(TL,-.2,H*.72,.7)}
     else if(act==='steal'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=w;loc(TR,-.15,H*.45,.75)}
     if(this.fadeT<1)mixInto(o,this.prev,1-ease(this.fadeT));
-    {const w=(act===''&&!c.holding&&!c.defending?1:0)*(1-ease(sp/1.1));this.rx=(this.rx||0)+(w-(this.rx||0))*Math.min(1,dt*7);if(this.rx>.01){if(!RP){RP=buf();for(let i=0;i<NB;i++)RP[i*4+3]=1;const set=(n,e,tw,z)=>{q1.setFromEuler(new T.Euler(...e));if(tw)q1.multiply(q2.setFromAxisAngle(v1.set(z,-1,0).normalize(),z*tw));q1.toArray(RP,B[n]*4)};for(const s of'LR'){const z=s==='L'?1:-1;set('uarm'+s,[.06,0,-z*.8]);set('larm'+s,[-.2,0,z*.04],.55,z);set('hand'+s,[0,0,0],.55,z)}RP[NB*4+1]=AM.refHip;RM=G.bones.map(b=>/uarm|larm|hand/.test(b[0])?1:/fing|thumb/.test(b[0])?0:.65)}mixInto(o,RP,this.rx,RM)}}
+    {const w=(act===''&&!c.holding&&!c.defending?1:0)*(1-ease(sp/1.1));this.rx=(this.rx||0)+(w-(this.rx||0))*Math.min(1,dt*7);if(this.rx>.01){if(!RP){RP=buf();for(let i=0;i<NB;i++)RP[i*4+3]=1;const set=(n,e,tw,z)=>{q1.setFromEuler(new T.Euler(...e));if(tw)q1.multiply(q2.setFromAxisAngle(v1.set(z,-1,0).normalize(),z*tw));q1.toArray(RP,B[n]*4)};for(const s of'LR'){const z=s==='L'?1:-1;set('uarm'+s,[.02,0,-z*.76]);set('larm'+s,[-.1,0,z*.12],.5,z);set('hand'+s,[0,0,z*.42],.3,z)}RP[NB*4+1]=AM.refHip;RM=G.bones.map(b=>/uarm|larm|hand/.test(b[0])?1:/fing|thumb/.test(b[0])?0:.65)}mixInto(o,RP,this.rx,RM)}}
     // write bones
     for(let i=0;i<NB;i++)this.bones[i].quaternion.set(o[i*4],o[i*4+1],o[i*4+2],o[i*4+3]);const hb=this.bones[0].position;hb.set(o[NB*4]*this.k,o[NB*4+1]*this.k,o[NB*4+2]*this.k);
     this.bones[B.head].scale.setScalar(c.big?1.7:1);
     const r=this.root,hh=H*.55;r.position.set(q.x,q.y+yo,q.z);r.rotation.set(0,q.f+spin,0);this.tilt.rotation.set(tilt+flip,0,0);this.tilt.position.set(0,flip?hh-Math.cos(flip)*hh:0,flip?-Math.sin(flip)*hh:0);
     // head follows the ball
     let ly=Math.atan2(c.ball.x-q.x,c.ball.z-q.z)-q.f;ly=((ly+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;ly=Math.max(-1,Math.min(1,ly))*(act&&act!=='pass'?.2:1)*(Math.abs(ly)>2.4?0:1);this.look+=(ly-this.look)*Math.min(1,dt*8);q1.setFromAxisAngle(v1.set(0,1,0),this.look*.45);this.bones[B.neck].quaternion.premultiply(q1);this.bones[B.head].quaternion.premultiply(q1);
-    for(const s of'LR'){const z=s==='L'?1:-1;q1.setFromAxisAngle(v1.set(.35,0,1).normalize(),-z*(c.holding||act==='shoot'?.35:.6));this.bones[B['fing'+s]].quaternion.multiply(q1)}
+    for(const s of'LR'){const z=s==='L'?1:-1;q1.setFromAxisAngle(v1.set(.35,0,1).normalize(),-z*(c.holding||act==='shoot'?.35:.6-.5*(this.rx||0)));this.bones[B['fing'+s]].quaternion.multiply(q1)}
     r.updateMatrixWorld(true);
     // hands
     this.ballY=null;
