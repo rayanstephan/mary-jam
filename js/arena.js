@@ -21,8 +21,8 @@ function floorTextures(home,img,size){
     for(const e of[-1,1])for(const q of[2.13,3.05,3.96,4.88])ln(bx-d*q,e*2.44,bx-d*q,e*2.6)}
   x.strokeRect(X(-HL),Z(-HW),HL*2*s,HW*2*s);ln(0,-HW,0,HW);
   drawEmblem(x,X(0),Z(0),1.83*s,home,img);arc(0,0,1.83,0,7);
-  x.fillStyle=c2;x.textAlign='center';x.textBaseline='middle';x.font=`900 ${1.25*s}px Impact,"Arial Narrow",sans-serif`;x.fillText('MARY JAM',X(-7.2),Z(HW+1.12));x.fillText(home.city.toUpperCase(),X(7.2),Z(HW+1.12));
-  for(const d of[-1,1]){x.save();x.translate(X(d*(HL+1.12)),Z(0));x.rotate(d*Math.PI/2);x.font=`900 ${1.5*s}px Impact,"Arial Narrow",sans-serif`;x.fillText(home.name.toUpperCase(),0,0);x.restore()}
+  x.fillStyle=c2;x.textAlign='center';x.textBaseline='middle';x.font=`${1.25*s}px Anton,Impact,"Arial Narrow",sans-serif`;x.fillText('MARY JAM',X(-7.2),Z(HW+1.12));x.fillText(home.city.toUpperCase(),X(7.2),Z(HW+1.12));
+  for(const d of[-1,1]){x.save();x.translate(X(d*(HL+1.12)),Z(0));x.rotate(d*Math.PI/2);x.font=`${1.5*s}px Anton,Impact,"Arial Narrow",sans-serif`;x.fillText(home.name.toUpperCase(),0,0);x.restore()}
   r.globalAlpha=.5;r.fillStyle='rgb(0,40,0)';r.fillRect(0,0,W/2,Z(-HW)/2);r.fillRect(0,Z(HW)/2,W/2,H);
   return[tex(c),tex(rc,false)]}
 function crowdAtlas(ren,home){ // photographs of the real player models, dressed as fans
@@ -59,7 +59,7 @@ export function buildArena(ren,scene,home,away,img,hi){
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float shade;').replace('#include <opaque_fragment>','outgoingLight*=shade*mix(vec3(.78,.86,1.12),vec3(1.05,.95,.8),clamp(shade*1.2,0.,1.));\n#include <opaque_fragment>')};
   const im=new T.InstancedMesh(qg,cm,seats.length),inf=new Float32Array(seats.length*4),o=new T.Object3D();seats.forEach((s,i)=>{o.position.set(s[0],s[1]+.02,s[2]);o.rotation.y=s[3];const k=.92+R()*.14;o.scale.set(R()<.5?-k:k,k,k);o.updateMatrix();im.setMatrixAt(i,o.matrix);const f=R()*32|0;inf.set([f%16,(f/16|0)*2,.12+R()*.95,(.5-.019*s[4])*(.7+R()*.5)],i*4)});qg.setAttribute('inf',new T.InstancedBufferAttribute(inf,4));im.frustumCulled=false;g.add(im);
   // LED boards
-  const[lc,lx]=cv(2048,64),lt=tex(lc);lt.wrapS=T.RepeatWrapping;const words=['MARY JAM',home.name.toUpperCase(),'LET IT FLY',`${home.city} ${home.name}`.toUpperCase(),'MAKE SOME NOISE'];lx.fillStyle=home.c1;lx.fillRect(0,0,2048,64);lx.font='900 46px Impact,"Arial Narrow",sans-serif';lx.textBaseline='middle';let px=30;for(let i=0;px<1980;i++){const w=words[i%5];lx.fillStyle=i%2?'#fff':home.c2;const m=lx.measureText(w).width;if(px+m>2030)break;lx.fillText(w,px,34);px+=m+90}
+  const[lc,lx]=cv(2048,64),lt=tex(lc);lt.wrapS=T.RepeatWrapping;const words=['MARY JAM',home.name.toUpperCase(),'LET IT FLY',`${home.city} ${home.name}`.toUpperCase(),'MAKE SOME NOISE'];lx.fillStyle=home.c1;lx.fillRect(0,0,2048,64);lx.font='46px Anton,Impact,"Arial Narrow",sans-serif';lx.textBaseline='middle';let px=30;for(let i=0;px<1980;i++){const w=words[i%5];lx.fillStyle=i%2?'#fff':home.c2;const m=lx.measureText(w).width;if(px+m>2030)break;lx.fillText(w,px,34);px+=m+90}
   const led=new T.MeshBasicMaterial({map:lt,color:new T.Color(1.5,1.5,1.5),toneMapped:true});const bd=(w,h,x,y,z,ry)=>{const ge=new T.PlaneGeometry(w,h);const uv=ge.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*w/(h*32));const m=new T.Mesh(ge,led);m.position.set(x,y,z);m.rotation.y=ry;g.add(m)};
   bd(30,.8,0,.42,-10.75,0);bd(20,.8,-18.3,.42,0,Math.PI/2);bd(20,.8,18.3,.42,0,-Math.PI/2);bd(48,1,0,5.15,-20.2,0);bd(34,1,-27.8,5.15,0,Math.PI/2);bd(34,1,27.8,5.15,0,-Math.PI/2);
   // upper dark bowl with phone lights
