@@ -100,6 +100,7 @@ export class Player{
     else if(act==='pass'){sampleInto('pass',8+q.t*46,t1,false);mixInto(o,t1,ease(q.t/.08)*ease((.45-q.t)/.12),UP)}
     else if(act==='shove'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=ikL=w;loc(TR,.2,H*.72,.7);loc(TL,-.2,H*.72,.7)}
     else if(act==='steal'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=w;loc(TR,-.15,H*.45,.75)}
+    else if(act==='sign'&&c.sign)[ikR,ikL]=c.sign.arms(q,H,loc,TR,TL); // the referee, see ref.js
     if(this.fadeT<1)mixInto(o,this.prev,1-ease(this.fadeT));
     {const w=(act===''&&!c.holding&&!c.defending?1:0)*(1-ease(sp/1.1));this.rx=(this.rx||0)+(w-(this.rx||0))*Math.min(1,dt*7);if(this.rx>.01){if(!RP){RP=buf();for(let i=0;i<NB;i++)RP[i*4+3]=1;const set=(n,e,tw,z)=>{q1.setFromEuler(new T.Euler(...e));if(tw)q1.multiply(q2.setFromAxisAngle(v1.set(z,-1,0).normalize(),z*tw));q1.toArray(RP,B[n]*4)};for(const s of'LR'){const z=s==='L'?1:-1;set('uarm'+s,[.02,0,-z*.76]);set('larm'+s,[-.1,0,z*.12],.5,z);set('hand'+s,[0,0,z*.42],.3,z)}RP[NB*4+1]=AM.refHip;RM=G.bones.map(b=>/uarm|larm|hand/.test(b[0])?1:/fing|thumb/.test(b[0])?0:.65)}mixInto(o,RP,this.rx,RM)}}
     // write bones

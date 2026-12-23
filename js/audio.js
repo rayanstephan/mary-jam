@@ -13,6 +13,7 @@ export const sfx={
   rim(){if(on()){for(const f of[410,667,1123,1710])tone(f,f*.985,.38,.11,'triangle');tone(140,80,.1,.3)}},board(){if(on()){tone(120,70,.14,.5);hiss(600,1.5,.07,.4)}},
   slam(){if(on()){tone(95,38,.5,1);sfx.rim();hiss(500,.7,.4,1)}},shoe(){if(on())tone(1500+Math.random()*700,2300+Math.random()*500,.07,.035,'triangle')},
   whistle(){if(on())for(let i=0;i<7;i++)tone(2300+(i%2)*160,2350,.07,.12,'square',i*.05)},buzzer(){if(on())for(const f of[185,233,277])tone(f,f,1.1,.16,'sawtooth')},
+  tick(){if(on())tone(1250,1250,.06,.1,'square')},
   click(){if(on())tone(620,880,.07,.12,'triangle')},push(){if(on()){tone(110,50,.16,.7);hiss(400,1,.12,.6)}},fire(){if(on())hiss(300,.6,1.1,1.6,'lowpass',0,1800)},green(){if(on()){tone(880,880,.12,.12,'triangle');tone(1320,1320,.2,.12,'triangle',.08)}}};
 // For commentary.js: 'booth' is dry, 'arena' adds a light loudspeaker echo. Null until sound is allowed and running.
 let lines;

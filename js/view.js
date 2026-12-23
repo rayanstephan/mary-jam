@@ -1,7 +1,7 @@
 // Draws a game: camera, players, ball and effects.
 import * as T from 'three';
 import {EffectComposer} from '../lib/postprocessing/EffectComposer.js';import {RenderPass} from '../lib/postprocessing/RenderPass.js';import {UnrealBloomPass} from '../lib/postprocessing/UnrealBloomPass.js';import {OutputPass} from '../lib/postprocessing/OutputPass.js';import {Reflector} from '../lib/objects/Reflector.js';
-import {Player} from './characters.js';import {buildArena,makeBall} from './arena.js';import {HX,HL,HW,SHOT_T} from './sim.js';import {sfx} from './audio.js';
+import {Player} from './characters.js';import {buildArena,makeBall} from './arena.js';import {HX,HL,HW,SHOT_T} from './sim.js';import {sfx} from './audio.js';import {Ref} from './ref.js';
 const lerp=(a,b,k)=>a+(b-a)*k;
 const glow=(()=>{let t;return()=>{if(t)return t;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return t=new T.CanvasTexture(c)}})();
 export class View{
@@ -13,7 +13,8 @@ export class View{
         fragmentShader:'uniform vec3 color;uniform sampler2D tDiffuse;varying vec4 u;varying vec3 w;void main(){vec2 p=u.xy/u.w;vec3 c=vec3(0.);float k=0.;for(int i=-3;i<=3;i++)for(int j=-1;j<=1;j++){float g=exp(-float(i*i)*.16-float(j*j)*.5);c+=min(texture2D(tDiffuse,p+vec2(float(j)*.0016,float(i)*.006)).rgb,vec3(4.))*g;k+=g;}vec3 v=normalize(cameraPosition-w);float f=.1+.7*pow(1.-max(v.y,0.),4.);gl_FragColor=vec4(c/k*f,1.);}'}});m.rotation.x=-Math.PI/2;m.position.y=.004;m.material.blending=T.AdditiveBlending;m.material.transparent=true;m.material.depthWrite=false;m.renderOrder=1;this.scene.add(m)}
     this.resize()}
   resize(){const w=innerWidth,h=innerHeight;this.ren.setPixelRatio(this.pr);this.ren.setSize(w,h,false);if(this.comp){this.comp.setPixelRatio(this.pr);this.comp.setSize(w,h);this.bloom.setSize(w*this.pr/2,h*this.pr/2)}this.cam.aspect=w/h;this.cam.updateProjectionMatrix()}
-  load(cfg,imgs={}){this.players.forEach(p=>{this.scene.remove(p.root);p.dispose()});this.arena&&this.arena.dispose();this.rings.forEach(r=>this.scene.remove(r));this.cfg=cfg;const[a,b]=cfg.teams;this.arena=buildArena(this.ren,this.scene,a,b,imgs[a.id],this.hi);this.players=[];cfg.teams.forEach((t,i)=>t.players.slice(0,cfg.n).forEach(pl=>{const p=new Player(pl,t,i===0,{img:imgs[t.id]});p.out=new T.Vector3();this.scene.add(p.root);this.players.push(p)}));
+  load(cfg,imgs={}){this.players.forEach(p=>{this.scene.remove(p.root);p.dispose()});this.arena&&this.arena.dispose();this.rings.forEach(r=>this.scene.remove(r));this.ref&&this.ref.dispose();this.cfg=cfg;const[a,b]=cfg.teams;this.arena=buildArena(this.ren,this.scene,a,b,imgs[a.id],this.hi);this.players=[];cfg.teams.forEach((t,i)=>t.players.slice(0,cfg.n).forEach(pl=>{const p=new Player(pl,t,i===0,{img:imgs[t.id]});p.out=new T.Vector3();this.scene.add(p.root);this.players.push(p)}));
+    this.ref=new Ref(this.scene);
     this.rings=this.players.map(()=>{const m=new T.Mesh(new T.RingGeometry(.44,.54,40),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.95,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=2;m.visible=false;this.scene.add(m);return m})}
   puff(x,y,z,c,sz,l,v=.6){const f=this.fx[this.fi=(this.fi+1)%this.fx.length];f.s.visible=true;f.s.position.set(x,y,z);f.s.material.color.set(c);f.s.scale.setScalar(sz);f.sz=sz;f.l=f.L=l;f.v.set((Math.random()-.5)*v,Math.random()*v+.4*v,(Math.random()-.5)*v)}
   frame(g,dt,meUser,colours){ // g: {p,b,dr,pos,ph,sc}
@@ -25,7 +26,7 @@ export class View{
     this.ball.position.copy(this.bp);const mv=this.bp.clone().sub(pb);if(dt>0&&mv.length()<2){const ax=new T.Vector3(mv.z,0,-mv.x);if(!held){ax.set(-mv.z,0,mv.x);}const l=ax.length();if(l>1e-4)this.ball.rotateOnWorldAxis(ax.normalize(),l/.12*.5)}
     const hot=held?g.p[b.h]&&g.p[b.h].fire:b.hot;if(hot)for(let i=0;i<2;i++)this.puff(this.bp.x,this.bp.y,this.bp.z,i?'#ff8a1f':'#ff3d08',.42,.35,.9);
     for(const f of this.fx)if(f.l>0){f.l-=dt;const k=Math.max(0,f.l/f.L);f.s.position.addScaledVector(f.v,dt);f.s.material.opacity=k;f.s.scale.setScalar(f.sz*(1.3-k*.3));if(f.l<=0)f.s.visible=false}
-    this.arena.update(dt,this.t,Math.max(0,g.sc));
+    this.ref.update(g,dt,this.bp);this.arena.update(dt,this.t,g.clock<g.sc?-1:Math.max(0,g.sc)); // dark once the quarter will end first
     // broadcast camera
     const as=this.cam.aspect,k=1-Math.exp(-dt*(dunk?5:3.2)),me=g.p.find(q=>q.user&&q.user===meUser);let tx=this.bp.x,tz=this.bp.z;if(me){tx=lerp(tx,me.x,.3);tz=lerp(tz,me.z,.4)}if(held&&g.ph==='play')tx+=g.pos?-1.3:1.3;const lim=as>1.55?8.4:9.6;tx=Math.max(-lim,Math.min(lim,tx));this.cx=lerp(this.cx,tx,k);this.cz=lerp(this.cz,tz,k);this.zoom=lerp(this.zoom,dunk?(arcade?.74:.8):1,1-Math.exp(-dt*4));this.shake=Math.max(0,this.shake-dt*2.2);
     if(this.orbit){const a=this.t*.12;this.cam.position.set(Math.sin(a)*3+this.cx*.6,2.3,10.5);this.cam.lookAt(this.cx*.8,1.5,0);this.cam.fov=as<1?52:34}
