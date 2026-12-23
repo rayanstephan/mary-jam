@@ -1,6 +1,6 @@
 // Player models: loading, uniforms and motion.
 import * as T from 'three';
-import {hash} from './teams.js';
+import {hash,KITS} from './teams.js';import {drawEmblem,FONT} from './logos.js';export {drawEmblem};
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 let G,BIN,AM,AB,NB,B={};const TX={};
 const tl=new T.TextureLoader(),load=(n,srgb=true,flip=true)=>new Promise((r,j)=>tl.load('assets/'+n,t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.flipY=flip;t.anisotropy=4;r(TX[n.split('.')[0]]=t)},undefined,j));
@@ -19,17 +19,13 @@ function geo(a,p){const k=a+p;if(geoCache[k])return geoCache[k];const P=G.parts[
   const at=(n,A,o,s,z)=>g.setAttribute(n,new T.BufferAttribute(new A(BIN,...o),s,z));g.setAttribute('position',new T.BufferAttribute(v,3));at('normal',Int8Array,q.nor,3,true);at('uv',Uint16Array,P.uv,2,true);at('skinIndex',Uint8Array,P.ji,4);at('skinWeight',Uint8Array,P.jw,4,true);g.setIndex(new T.BufferAttribute(new Uint16Array(BIN,...P.index),1));
   g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),3);return geoCache[k]=g}
 const lum=c=>{const h=new T.Color(c);return h.r*.3+h.g*.59+h.b*.11};
-export function drawEmblem(c,x,y,r,t,img){c.save();if(img){const s=Math.min(2*r/img.width,2*r/img.height);c.drawImage(img,x-img.width*s/2,y-img.height*s/2,img.width*s,img.height*s);c.restore();return}
-  c.fillStyle=t.c2;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.fillStyle=t.c1;c.beginPath();c.arc(x,y,r*.88,0,7);c.fill();c.strokeStyle=t.c2;c.lineWidth=r*.05;c.beginPath();c.arc(x,y,r*.76,0,7);c.stroke();
-  c.save();c.beginPath();c.arc(x,y,r*.76,0,7);c.clip();c.globalAlpha=.35;c.beginPath();c.moveTo(x,y-r);c.lineTo(x,y+r);c.moveTo(x-r,y);c.lineTo(x+r,y);c.stroke();c.beginPath();c.arc(x-r*1.05,y,r*.75,0,7);c.stroke();c.beginPath();c.arc(x+r*1.05,y,r*.75,0,7);c.stroke();c.restore();
-  c.fillStyle=lum(t.c1)>.55?'#111':'#fff';c.font=`900 ${r*.62}px Impact,"Arial Narrow",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(t.id,x,y+r*.03);c.restore()}
-function uniform(t,pl,home,img){const S=1024,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const base=home?t.c1:'#f4f4f2',trim=home?t.c2:t.c1,trim2=home?'#ffffff':t.c2,ink=home?(lum(t.c1)>.5?'#111':(lum(t.c2)>.12?t.c2:'#fff')):t.c1,edge=home?(lum(t.c1)>.5?'#fff':'#ffffff'):t.c2;
+function uniform(t,pl,home,img){const S=1024,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const[base,trim,trim2,ink,edge]=home?KITS[t.id]||[t.c1,t.c2,'#ffffff',lum(t.c2)>.12?t.c2:'#ffffff',t.c1]:['#f4f4f2',t.c1,t.c2,t.c1,t.c2];
   x.fillStyle=base;x.fillRect(0,0,S,S);x.globalAlpha=.07;for(let y=0;y<S;y+=4){x.fillStyle=y%8?'#000':'#fff';for(let i=(y/4%2)*3;i<S;i+=6)x.fillRect(i,y,2,2)}x.globalAlpha=1;
   // side panels and trim, laid out for the flat jersey pattern
   for(const [l,r] of[[18,346],[433,709]]){x.fillStyle=trim;x.fillRect(l,175,26,215);x.fillRect(r-26,175,26,215);x.fillStyle=trim2;x.fillRect(l+26,175,5,215);x.fillRect(r-31,175,5,215)}
   x.lineWidth=17;x.strokeStyle=trim;x.beginPath();x.ellipse(182,12,58,38,0,0,Math.PI);x.stroke();x.beginPath();x.ellipse(572,30,58,44,0,0,Math.PI);x.stroke();
   for(const[a,b,cx,d]of[[84,40,70,150],[282,40,296,150],[470,48,462,150],[676,48,684,150]]){x.lineWidth=9;x.beginPath();x.moveTo(a,b);x.lineTo(cx,d);x.stroke()}
-  const txt=(s,cx,y,sz,maxw,st)=>{x.font=`900 ${sz}px Impact,"Haettenschweiler","Arial Narrow Bold",sans-serif`;x.textAlign='center';x.textBaseline='middle';const w=x.measureText(s).width;x.save();x.translate(cx,y);x.scale(Math.min(1,maxw/w)*1.02,1);x.lineJoin='round';x.lineWidth=st;x.strokeStyle=edge;x.strokeText(s,0,0);x.fillStyle=ink;x.fillText(s,0,0);x.restore()};
+  const txt=(s,cx,y,sz,maxw,st)=>{x.font=`${sz}px ${FONT}`;x.textAlign='center';x.textBaseline='middle';const w=x.measureText(s).width;x.save();x.translate(cx,y);x.scale(Math.min(1,maxw/w)*1.02,1);x.lineJoin='round';x.lineWidth=st;x.strokeStyle=edge;x.strokeText(s,0,0);x.fillStyle=ink;x.fillText(s,0,0);x.restore()};
   const last=pl.name.replace(/ (Jr\.|III|II)$/,'').split(' ').slice(-1)[0].toUpperCase();
   txt(t.name.toUpperCase(),572,170,40,190,5);txt(String(pl.num),572,262,132,170,12);txt(last,182,112,30,150,2);txt(String(pl.num),182,222,165,200,13);
   // shorts
