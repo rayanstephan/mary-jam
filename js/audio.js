@@ -1,6 +1,6 @@
-// All sounds are made on the spot; the announcer uses the device's own voice.
+// Sound effects are made on the spot. The commentators are recordings: see commentary.js.
 let ac,out,crowd,noise;export const opt={sound:true,voice:true};
-export function unlock(){if(!opt.sound)return;if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch{return}out=ac.createDynamicsCompressor();const m=ac.createGain();m.gain.value=.9;out.connect(m).connect(ac.destination);
+export function unlock(){if(!opt.sound)return;if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch{return}out=ac.createDynamicsCompressor();const m=ac.createGain();m.gain.value=.9;out.connect(m).connect(ac.destination);
     noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);const d=noise.getChannelData(0);let a=0,b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;a=.98*a+.02*w;b=.8*b+.2*w;d[i]=(a*5+b*.8+w*.1)*.55}
     crowd=ac.createGain();crowd.gain.value=0;for(const[f,q,v]of[[420,.6,1],[950,.8,.55],[2100,1.2,.16]]){const s=ac.createBufferSource();s.buffer=noise;s.loop=true;s.playbackRate.value=.8+Math.random()*.4;const p=ac.createBiquadFilter();p.type='bandpass';p.frequency.value=f;p.Q.value=q;const g=ac.createGain();g.gain.value=v;s.connect(p).connect(g).connect(crowd);s.start()}crowd.connect(out)}
   if(ac.state!=='running')ac.resume().catch(()=>{})}
@@ -14,5 +14,6 @@ export const sfx={
   slam(){if(on()){tone(95,38,.5,1);sfx.rim();hiss(500,.7,.4,1)}},shoe(){if(on())tone(1500+Math.random()*700,2300+Math.random()*500,.07,.035,'triangle')},
   whistle(){if(on())for(let i=0;i<7;i++)tone(2300+(i%2)*160,2350,.07,.12,'square',i*.05)},buzzer(){if(on())for(const f of[185,233,277])tone(f,f,1.1,.16,'sawtooth')},
   click(){if(on())tone(620,880,.07,.12,'triangle')},push(){if(on()){tone(110,50,.16,.7);hiss(400,1,.12,.6)}},fire(){if(on())hiss(300,.6,1.1,1.6,'lowpass',0,1800)},green(){if(on()){tone(880,880,.12,.12,'triangle');tone(1320,1320,.2,.12,'triangle',.08)}}};
-let voice,last=0;
-export function say(text,loud,force){if(!opt.sound||!opt.voice||!('speechSynthesis'in window))return;const n=performance.now();if(!force&&n-last<1500)return;last=n;try{speechSynthesis.cancel();voice||=(speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>/Daniel|Alex|Google US|Aaron|Arthur/.test(b.name)-/Daniel|Alex|Google US|Aaron|Arthur/.test(a.name))[0]);const u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.rate=loud?1.18:1.05;u.pitch=loud?.75:.95;u.volume=1;speechSynthesis.speak(u)}catch{}}
+// For commentary.js: 'booth' is dry, 'arena' adds a light loudspeaker echo. Null until sound is allowed and running.
+let lines;
+export function bus(){if(!on())return null;if(!lines){const booth=ac.createGain(),arena=ac.createGain(),wet=ac.createGain(),d=ac.createDelay(.5),fb=ac.createGain(),lp=ac.createBiquadFilter();booth.gain.value=arena.gain.value=1.15;wet.gain.value=.2;d.delayTime.value=.11;fb.gain.value=.3;lp.type='lowpass';lp.frequency.value=2600;booth.connect(out);arena.connect(out);arena.connect(d);d.connect(lp).connect(wet).connect(out);lp.connect(fb).connect(d);lines={ac,booth,arena}}return lines}

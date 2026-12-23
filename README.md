@@ -12,3 +12,4 @@ It is a fan-made game for family fun. It is not commercial, and it is not connec
 - Player bodies, hair, clothes and skins: MakeHuman community (CC0).
 - Motion capture: mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - Libraries in `lib/`: three.js and PeerJS (MIT).
+- Commentary: recorded with the Kokoro 82M text-to-speech model (Apache 2.0). Lines are matched by player name, so after renaming a player in `js/teams.js`, record that player again; until then the commentators leave the name out.
