@@ -9,7 +9,7 @@ addEventListener('touchstart',e=>{const t=e.changedTouches[0];sx=t.clientX;sy=t.
   if(document.body.dataset.screen==='game'&&!e.target.closest('#pause'))stop(e)},opt);
 addEventListener('touchmove',e=>{if(e.touches.length>1)stop(e)},opt);
 addEventListener('touchend',e=>{const quick=e.timeStamp-last<500,el=e.target,t=e.changedTouches[0];last=e.timeStamp;
-  if(!quick||e.defaultPrevented||!e.cancelable||zoomed()||el.matches('#code,input[type=range]'))return;
+  if(!quick||e.defaultPrevented||!e.cancelable||zoomed()||el.matches('input:not([type=checkbox]):not([type=file])'))return;
   e.preventDefault(); // this also cancels the tap's click, so send it by hand
   if(document.body.dataset.screen==='game'&&!el.closest('#pause'))return;
   if(!e.touches.length&&Math.hypot(t.clientX-sx,t.clientY-sy)<12)el.click()},opt);

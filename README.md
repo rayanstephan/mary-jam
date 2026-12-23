@@ -6,6 +6,7 @@ It is a fan-made game for family fun. It is not commercial, and it is not connec
 
 - `js/teams.js` holds the team names, colours, players and numbers.
 - `js/logos.js` draws a logo for each team. They are original designs, not the official ones. To use a picture instead, put it in `logos/` and name it in `PICTURES` in `js/teams.js`.
+- Music: put a song in `assets/music/` and name it in `THEME` at the top of `js/music.js`. Players can also choose their own in Options.
 - There is no build step: serve the folder with any web server.
 
 ## Credits
@@ -15,6 +16,7 @@ It is a fan-made game for family fun. It is not commercial, and it is not connec
 - Logo silhouettes: [game-icons.net](https://game-icons.net) by its contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloured and placed in badges.
 - Lettering: Anton (SIL Open Font License).
 - Libraries in `lib/`: three.js and PeerJS (MIT).
+- Crowd cheers: "cheering and clapping crowd 1" and "2" by AlaskaRobotics (CC0) and "Crowd clapping fast" by IllusiaProductions (CC BY), all from freesound.org by way of [ESC-50](https://github.com/karolpiczak/ESC-50); layered and given an arena echo.
 - Commentary: recorded with the Kokoro 82M text-to-speech model (Apache 2.0). Lines are matched by player name, so after renaming a player in `js/teams.js`, record that player again; until then the commentators leave the name out.
 
 - Before pushing, run `python3 tools/stamp.py` so players get the new files straight away.

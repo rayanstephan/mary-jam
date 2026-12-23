@@ -26,7 +26,7 @@ function uniform(t,pl,home,img){const S=1024,c=document.createElement('canvas');
   x.lineWidth=17;x.strokeStyle=trim;x.beginPath();x.ellipse(182,12,58,38,0,0,Math.PI);x.stroke();x.beginPath();x.ellipse(572,30,58,44,0,0,Math.PI);x.stroke();
   for(const[a,b,cx,d]of[[84,40,70,150],[282,40,296,150],[470,48,462,150],[676,48,684,150]]){x.lineWidth=9;x.beginPath();x.moveTo(a,b);x.lineTo(cx,d);x.stroke()}
   const txt=(s,cx,y,sz,maxw,st)=>{x.font=`${sz}px ${FONT}`;x.textAlign='center';x.textBaseline='middle';const w=x.measureText(s).width;x.save();x.translate(cx,y);x.scale(Math.min(1,maxw/w)*1.02,1);x.lineJoin='round';x.lineWidth=st;x.strokeStyle=edge;x.strokeText(s,0,0);x.fillStyle=ink;x.fillText(s,0,0);x.restore()};
-  const last=pl.name.replace(/ (Jr\.|III|II)$/,'').split(' ').slice(-1)[0].toUpperCase();
+  const last=pl.star?pl.name.toUpperCase():pl.name.replace(/ (Jr\.|III|II)$/,'').split(' ').slice(-1)[0].toUpperCase();
   txt(t.name.toUpperCase(),572,170,40,190,5);txt(String(pl.num),572,262,132,170,12);txt(last,182,112,30,150,2);txt(String(pl.num),182,222,165,200,13);
   // shorts
   x.save();x.fillStyle=trim;x.beginPath();x.moveTo(205,440);x.lineTo(238,440);x.lineTo(262,780);x.lineTo(205,780);x.fill();x.beginPath();x.moveTo(596,440);x.lineTo(630,440);x.lineTo(630,780);x.lineTo(574,780);x.fill();x.restore();
@@ -96,10 +96,14 @@ export class Player{
       if(s>.82){const u=ease((s-.82)/.18);v4.set(c.hoopX-Math.sign(c.hoopX)*.18,3.13,0);TR.lerp(v4,u);if(ikL){v4.z=.14;TL.lerp(v4,u)}}if(flip||spin){ikR*=1-tuck*.0}}
     else if(act==='fall'){const s=q.t;tilt=-ease(s/.3)*1.32*(1-ease((s-.95)/.5));yo=-ease(s/.3)*.1*this.pl.h*(1-ease((s-.95)/.5));sampleInto('stance',0,t1,false);mixInto(o,t1,.5);loc(TR,.6,.5,-.5);}
     else if(act==='stun'){const w=Math.sin(Math.min(1,q.t/.45)*Math.PI);tilt=-w*.2;sampleInto('stance',0,t1,false);mixInto(o,t1,.6*w);ikR=ikL=w*.8;loc(TR,.75,H*.62,.1);loc(TL,-.75,H*.68,.05)}
-    else if(act==='cheer'){full(this.pl.star||hash(this.pl.name)%2?'cheer':'dance',(q.t*30)%(AM.clips.cheer.n));}
+    else if(act==='cheer'){const n=this.pl.star||hash(this.pl.name)%2?'cheer':'dance',l=AM.clips[n].n-1,f=(q.t*30)%(2*l);full(n,f>l?2*l-f:f);}
     else if(act==='pass'){sampleInto('pass',8+q.t*46,t1,false);mixInto(o,t1,ease(q.t/.08)*ease((.45-q.t)/.12),UP)}
     else if(act==='shove'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=ikL=w;loc(TR,.2,H*.72,.7);loc(TL,-.2,H*.72,.7)}
     else if(act==='steal'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=w;loc(TR,-.15,H*.45,.75)}
+    // celebrating after a basket: arms only, so it works while running back on defence
+    const ce=this.cel;if(ce){ce.t+=dt;if(c.holding||act&&act!=='cheer'||ce.t>ce.dur)this.cel=null;else if(!act&&ce.t>0){const t=ce.t,w=ease(t/.22)*ease((ce.dur-t)/.4);ikR=w;
+      if(ce.k==='arms'){const b=Math.sin(t*10)*.05;ikL=w;loc(TR,.3,H*1.17+b,.12);loc(TL,-.3,H*1.17+b,.12)}else if(ce.k==='pump'){const b=.5+.5*Math.cos(t*15);loc(TR,.3,H*(.76+.24*b),.34)}
+      else if(ce.k==='three')loc(TR,.24,H*1.19,.1);else if(ce.k==='point')loc(TR,.12,H*.98+Math.sin(t*8)*.03,.62);else{const b=Math.abs(Math.sin(t*11))*.17;ikL=w;loc(TR,.04+b,H*.76,.4);loc(TL,-.04-b,H*.76,.4)}}}
     if(this.fadeT<1)mixInto(o,this.prev,1-ease(this.fadeT));
     {const w=(act===''&&!c.holding&&!c.defending?1:0)*(1-ease(sp/1.1));this.rx=(this.rx||0)+(w-(this.rx||0))*Math.min(1,dt*7);if(this.rx>.01){if(!RP){RP=buf();for(let i=0;i<NB;i++)RP[i*4+3]=1;const set=(n,e,tw,z)=>{q1.setFromEuler(new T.Euler(...e));if(tw)q1.multiply(q2.setFromAxisAngle(v1.set(z,-1,0).normalize(),z*tw));q1.toArray(RP,B[n]*4)};for(const s of'LR'){const z=s==='L'?1:-1;set('uarm'+s,[.02,0,-z*.76]);set('larm'+s,[-.1,0,z*.12],.5,z);set('hand'+s,[0,0,z*.42],.3,z)}RP[NB*4+1]=AM.refHip;RM=G.bones.map(b=>/uarm|larm|hand/.test(b[0])?1:/fing|thumb/.test(b[0])?0:.65)}mixInto(o,RP,this.rx,RM)}}
     // write bones
