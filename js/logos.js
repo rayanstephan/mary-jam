@@ -1,5 +1,4 @@
-// Team logos. These are Mary Jam's own designs, not the official NBA logos.
-// To use a picture instead, put it in the logos folder and name it in PICTURES in teams.js.
+// Spare team logos, drawn by the game. They only appear if an official logo picture (PICTURES in teams.js) fails to load.
 // Silhouettes: game-icons.net, CC BY 3.0. Each entry: badge shape, size, turn in degrees, outline of the picture (512 x 512).
 const LOGOS={
 GSW:['round',0.95,0,'M19.75 14.438c59.538 112.29 142.51 202.35 232.28 292.718l3.626 3.75l.063-.062c21.827 21.93 44.04 43.923 66.405 66.25c-18.856 14.813-38.974 28.2-59.938 40.312l28.532 28.53l68.717-68.717c42.337 27.636 76.286 63.646 104.094 105.81l28.064-28.06c-42.47-27.493-79.74-60.206-106.03-103.876l68.936-68.938l-28.53-28.53c-11.115 21.853-24.413 42.015-39.47 60.593c-43.852-43.8-86.462-85.842-130.125-125.47c-.224-.203-.432-.422-.656-.625C183.624 122.75 108.515 63.91 19.75 14.437zm471.875 0c-83.038 46.28-154.122 100.78-221.97 161.156l22.814 21.562l56.81-56.812l13.22 13.187l-56.438 56.44l24.594 23.186c61.802-66.92 117.6-136.92 160.97-218.72zm-329.53 125.906l200.56 200.53a403 403 0 0 1-13.405 13.032L148.875 153.53zm-76.69 113.28l-28.5 28.532l68.907 68.906c-26.29 43.673-63.53 76.414-106 103.907l28.063 28.06c27.807-42.164 61.758-78.174 104.094-105.81l68.718 68.717l28.53-28.53c-20.962-12.113-41.08-25.5-59.937-40.313c17.865-17.83 35.61-35.433 53.157-52.97l-24.843-25.655l-55.47 55.467c-4.565-4.238-9.014-8.62-13.374-13.062l55.844-55.844l-24.53-25.374c-18.28 17.856-36.602 36.06-55.158 54.594c-15.068-18.587-28.38-38.758-39.5-60.625z'], // crossed-swords
@@ -44,7 +43,7 @@ const SHAPES={
   shield(c,r){c.moveTo(0,-r);c.quadraticCurveTo(r*.45,-r*.8,r*.86,-r*.8);c.lineTo(r*.86,r*.1);c.quadraticCurveTo(r*.82,r*.68,0,r);c.quadraticCurveTo(-r*.82,r*.68,-r*.86,r*.1);c.lineTo(-r*.86,-r*.8);c.quadraticCurveTo(-r*.45,-r*.8,0,-r);c.closePath()}};
 const pics={};
 // Draws a team's logo centred on x,y inside a circle of radius r. img, if given, is drawn instead.
-export function drawEmblem(c,x,y,r,t,img){c.save();c.translate(x,y);if(img){const s=Math.min(2*r/img.width,2*r/img.height);c.drawImage(img,-img.width*s/2,-img.height*s/2,img.width*s,img.height*s);c.restore();return}
+export function drawEmblem(c,x,y,r,t,img){c.save();c.translate(x,y);if(img){c.imageSmoothingQuality='high';const s=Math.min(2*r/img.width,2*r/img.height);c.drawImage(img,-img.width*s/2,-img.height*s/2,img.width*s,img.height*s);c.restore();return}
   const[shape,size,turn,d]=LOGOS[t.id]||LOGOS.GSW,fill=(k,col)=>{c.fillStyle=col;c.beginPath();SHAPES[shape](c,r*k);c.fill()};
   const pic=on(t.c1,.35,t.c2,t.c3),name=r>=60; // small logos leave out the name so the picture stays clear
   fill(1,'#ffffff');fill(.965,t.c1);fill(.9,pic);fill(.855,t.c1);
