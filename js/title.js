@@ -83,7 +83,7 @@ export class Title{
       const fd=V(m*.0156,-.973,.229).normalize(),fp=V(-m*.924,-.101,-.368).normalize(),P=fp.clone().addScaledVector(d,-fp.dot(d)).normalize();fp.addScaledVector(fd,-fp.dot(fd)).normalize();this.h[s]={m,d,P,fd,fp,fing:J[I['fing'+s]],thumb:J[I['thumb'+s]],iF:I['fing'+s],off:f}}
     const pt=pointing(p,this.h),b=p.mesh.body;b.geometry=pt.g;b.updateMorphTargets();this.pt=pt;
     this.flat=Q().setFromAxisAngle(pt.side,-.70);const tipDir=pt.tip.clone().applyQuaternion(this.flat);this.tipOff=tipDir.clone().add(this.h.R.off);this.tipDir=tipDir.normalize();this.tipP=this.h.R.P.clone();
-    this.nodes={R:this.plan('R'),L:this.plan('L')};this.lights();this.backdrop();this.spinQ=Q();this.cam0=null;view.rings.forEach(r=>r.visible=false);view.fx.forEach(f=>{f.l=0;f.s.visible=false});view.shake=0;view.ball.scale.setScalar(1);if(calm)this.t=3.5}
+    this.nodes={R:this.plan('R'),L:this.plan('L')};this.lights();this.backdrop();view.arena.score([0,0],0,1,'MARY JAM');this.spinQ=Q();this.cam0=null;view.rings.forEach(r=>r.visible=false);view.fx.forEach(f=>{f.l=0;f.s.visible=false});view.shake=0;view.ball.scale.setScalar(1);if(calm)this.t=3.5}
   // The arena's own lights, turned for a portrait: a warm key from the front, a strong edge from behind. The next game builds a new arena, with its usual lights.
   lights(){const g=this.view.arena.group,from=(o,x,y,z)=>{o.position.set(x,y,z).applyAxisAngle(up,FACE).add(SPOT);o.target.position.copy(SPOT).setY(.9);if(!o.target.parent)g.add(o.target);o.target.updateMatrixWorld()};
     g.children.slice().forEach(o=>{if(!o.isDirectionalLight)return;if(o.castShadow){from(o,-3.4,6.4,6.2);o.intensity=2.7;Object.assign(o.shadow.camera,{left:-1.9,right:1.9,top:1.9,bottom:-1.9,near:2,far:15});o.shadow.camera.updateProjectionMatrix();o.shadow.radius=4;o.shadow.normalBias=.008;o.shadow.bias=-.0003}else{from(o,4,5.5,-7);o.color.set('#cfe0ff');o.intensity=3.4}})}
@@ -147,7 +147,7 @@ export class Title{
   frame(dt){
     if(!this.calm){this.t+=dt;this.n+=dt}const v=this.view,p=this.p,t=this.t,s=p.scale,r=p.root;r.position.copy(SPOT);r.rotation.set(0,FACE-.30,0);p.tilt.rotation.set(0,0,0);p.tilt.position.set(0,0,0);
     this.camera(t,dt);this.eye=(this.eye||V()).copy(v.cam.position).sub(r.position).applyAxisAngle(up,-r.rotation.y).multiplyScalar(1/s);
-    this.pose(t);r.updateMatrixWorld(true);v.ball.position.copy(this.b).multiplyScalar(s).applyAxisAngle(up,r.rotation.y).add(r.position);if(!this.calm)this.turning(t,dt);v.bp.copy(v.ball.position);v.arena.update(this.calm?0:dt,this.n,24)}
+    this.pose(t);r.updateMatrixWorld(true);v.ball.position.copy(this.b).multiplyScalar(s).applyAxisAngle(up,r.rotation.y).add(r.position);if(!this.calm)this.turning(t,dt);v.bp.copy(v.ball.position);if(!this.calm&&mod(t)>2.7&&mod(t-dt)<=2.7)v.arena.flash(.8);v.arena.update(this.calm?0:dt,this.n,24)}
   // Close for the finger spin, further back when the ball is on the floor. The player stands clear of the menu.
   camera(t,dt){const v=this.view,c=v.cam,as=innerWidth/innerHeight,H=this.p.pl.h,w=curve(ZOOM,mod(t),lk)[0],tall=as<1;const mid=lerp(.77,.53,w)*H,span=lerp(1.16,1.24,w)*H,d=6.2,a=FACE+.10+Math.sin(this.n*.13)*.09;
     // the part of the screen that is free of the menu: right of it, or above it on an upright phone

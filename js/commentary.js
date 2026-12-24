@@ -1,15 +1,15 @@
 // Recorded commentary. Each pack in assets/voice/ holds short MP3 clips as text: all_a / all_r (Arcade / Realistic lines)
 // and one pack per team and mode. Lines are looked up by player name, so a player renamed in teams.js is simply not named.
 import {opt,bus} from './audio.js';
-const packs={},bufs={},lastOf={},V='2';
+const packs={},bufs={},lastOf={},V='3';
 const load=n=>packs[n]||(packs[n]=fetch(`assets/voice/${n}.json?v=${V}`).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(o=>(packs[n].v=o)).catch(()=>{delete packs[n]}));
 const got=n=>packs[n]&&packs[n].v;
 let m='a',ids=[],now=null,wait=[],timer=0,missT=0,lead=0,gen=0;
-export function prepare(mode,teams){const k=mode==='arcade'?'a':'r';if(!opt.sound||!opt.voice)return Promise.resolve();const want=['all_'+k,...(k==='r'?['fouls_r']:[]),...teams.map(t=>`${t}_${k}`)];
+export function prepare(mode,teams){const k=mode==='arcade'?'a':'r';if(!opt.sound||!opt.voice)return Promise.resolve();const want=['all_'+k,'more',...(k==='r'?['fouls_r']:[]),...teams.map(t=>`${t}_${k}`)];
   for(const n of Object.keys(packs))if(packs[n].v&&!want.includes(n)){delete packs[n];for(const b of Object.keys(bufs))if(b.startsWith(n+'.'))delete bufs[b]}
   return Promise.all(want.map(load))}
 function clip(pack,kind){const p=got(pack);if(!p)return null;const ks=Object.keys(p.clips).filter(k=>k.replace(/\d$/,'')===kind);if(!ks.length)return null;const id=pack+'.'+kind;let c;do c=ks[Math.random()*ks.length|0];while(ks.length>1&&c===lastOf[id]);lastOf[id]=c;return[pack,c]}
-const any=kind=>clip('all_'+m,kind),foul=kind=>clip('fouls_r',kind); // fouls and free throws are only in Realistic
+const any=kind=>clip('all_'+m,kind),foul=kind=>clip('fouls_r',kind),more=kind=>clip('more',kind); // fouls and free throws are only in Realistic
 // Mary's lines say her name. With another name typed in, the 'x' lines are used: the same plays, called without a name.
 const her=pl=>pl.name.toLowerCase()==='mary',starred=(pl,k)=>any((her(pl)?'m':'x')+k),praise=pl=>any(her(pl)?'cm':'c3');
 function named(pl,team,kind){const n=`${ids[team]}_${m}`,p=got(n),i=p?p.players.indexOf(pl.name):-1;return i<0?null:clip(n,i+kind)}
@@ -22,7 +22,7 @@ async function play(list,pri){const b=bus();if(!b)return;const my=++gen;cut();co
 // Lines asked for at the same moment (a basket that also sets someone on fire) are compared, and only the biggest is spoken.
 function say(pri,...list){if(!opt.sound||!opt.voice||!bus())return;list=list.filter(Boolean);if(!list.length)return;wait.push([pri,list]);if(!timer)timer=setTimeout(()=>{timer=0;const[p,l]=wait.sort((a,b)=>b[0]-a[0])[0];wait=[];const busy=now&&now.end>bus().ac.currentTime;if(!busy||p>now.pri)play(l,p)},70)}
 const chance=p=>Math.random()<p;
-export function start(cfg){hush();m=cfg.mode==='arcade'?'a':'r';ids=cfg.teams.map(t=>t.id);lead=0;const my=gen,t0=performance.now();prepare(cfg.mode,ids).then(()=>{if(my!==gen||performance.now()-t0>5000)return;say(5,any('hi'),...(m==='r'?[clip(ids[0]+'_r','home'),clip(ids[1]+'_r','away')]:[]))})}
+export function start(cfg){hush();m=cfg.mode==='arcade'?'a':'r';ids=cfg.teams.map(t=>t.id);lead=0;const my=gen,t0=performance.now();prepare(cfg.mode,ids).then(()=>{if(my!==gen||performance.now()-t0>5000)return;if(cfg.contest)return say(5,more(cfg.contest));say(5,any('hi'),...(m==='r'?[clip(ids[0]+'_r','home'),clip(ids[1]+'_r','away')]:[]))})}
 export const on={
   score(pl,team,pts,s,clock,dunk){clearTimeout(missT);if(pts===1){lead=Math.sign(s[0]-s[1])||lead;return say(1,foul(pl&&pl.star&&her(pl)?'mg':'g'))}const l=Math.sign(s[0]-s[1]),tied=l===0,took=l!==0&&l!==lead&&s[0]+s[1]>pts;if(l||tied)lead=l;const news=tied?any('tie'):took&&chance(.5)?any('lead'):null;
     if(dunk)return;if(clock<=0)return say(4,any('bz'),pl&&pl.star?praise(pl):any('c3'));
@@ -34,9 +34,12 @@ export const on={
   steal(pl,team){say(2,pl.star?starred(pl,'s'):named(pl,team,'st'))},
   shove(victim){if(m==='a'&&chance(.4))say(1,victim&&victim.star?['all_a','sh1']:any('sh'))},
   rim(){clearTimeout(missT);if(chance(.4))missT=setTimeout(()=>say(0,any('miss')),1000)},
-  foul(pl){clearTimeout(missT);say(3,foul(pl&&pl.star&&her(pl)?'mf':'f'))},and1(){say(4,foul('a'))},
+  foul(pl,kind){clearTimeout(missT);say(3,pl&&pl.star&&her(pl)&&chance(kind?.4:1)?foul('mf'):kind&&foul('k'+kind+'_')||foul('f'))},foulout(){say(4,foul('fo'))},and1(){say(4,foul('a'))},
   out(){say(1,any('out'))},shotclock(){say(2,any('sc'))},
   viol(k){say(2,foul('v'+k+'_'))}, // recorded in fouls_r; nothing is said while a line is missing
+  // Contests, replays and Arcade streaks: lines in the pack 'more'.
+  turn(pl,round,first){if(!first&&chance(round>1?.75:.5))say(1,pl&&pl.star&&her(pl)?more('mt'):more('nt'))},stopped(){say(2,more('st'))},two(){if(chance(.6))say(2,more('two'))},judge(n){say(4,more(n>=50?'j50_':n>44?'j45_':n>0?'j30_':'j0_'))},
+  heat(pl){say(3,pl&&pl.star&&her(pl)&&chance(.6)?more('mh'):more('ht'))},replay(){hush();say(2,more('rp'))},
   quarter(q){say(4,any(q>4?'ot':'q'+q))},
   over(won){hush();say(5,any(won?'win':'lose'),any('cw'))}};
 export const state=()=>({m,ids,packs:Object.keys(packs).filter(got),now:now&&{pri:now.pri,n:now.src.length,end:now.end}});
