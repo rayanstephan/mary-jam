@@ -7,7 +7,7 @@ export const SHOT_T=.56,LAY_T=.66;const SHOOTING=['shoot','layup','dunk'];
 const LEVEL={easy:{spd:.86,def:.55,shot:.72,aid:1.35,think:.42},medium:{spd:.95,def:.8,shot:.9,aid:1.12,think:.3},hard:{spd:1.02,def:1,shot:1.05,aid:1,think:.2}};
 const SPOTS={1:[[7,0]],2:[[7.6,2.5],[4,-4.6]],3:[[7.9,0],[4.8,5.6],[4,-5]],5:[[8,.3],[5,6],[5.2,-5.9],[.7,-6.6],[1.6,2.6]]};
 // How players move: top speed, sprint multiplier, push-off, braking and sideways grip (all in metres and seconds).
-const MOVE={real:{top:4.9,sprint:1.5,push:17,brake:19,grip:27},arcade:{top:6.1,sprint:1.45,push:27,brake:30,grip:42}};
+const MOVE={real:{top:4.4,sprint:1.45,push:8.5,brake:10.5,grip:11,turn:8},arcade:{top:6.1,sprint:1.45,push:19,brake:22,grip:26,turn:11}};
 export const DRIBBLE={cross:.3,back:.32,step:.34,spin:.6};export const isMove=a=>a in DRIBBLE; // dribble moves and how long they last
 const right=q=>[-Math.cos(q.f),Math.sin(q.f)],mass=q=>1+(q.h-1.9)*1.1;
 export class Sim{
@@ -90,16 +90,16 @@ export class Sim{
     const v=hyp(q.vx,q.vz);let want=q.f;
     if(this.thr&&this.thr.by===q.id&&v<1.5){const o=this.p[this.thr.rc];want=Math.atan2(o.x-q.x,o.z-q.z)}else if(this.pos!==q.team&&(b.st==='held')&&!q.tb){const h=this.p[b.h];want=Math.atan2(h.x-q.x,h.z-q.z)}
     else if(v>.6)want=Math.atan2(q.vx,q.vz);else if(has||this.pos===q.team){const o=has?{x:this.hoop(q.team),z:0}:b;want=Math.atan2(o.x-q.x,o.z-q.z)}
-    q.f=turn(q.f,want,dt*11);
+    {let d=(want-q.f)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;const M=MOVE[this.arc?'arcade':'real'];q.f=turn(q.f,want,dt*Math.min(M.turn/(1+v*.1),.8+Math.abs(d)*9))}
   }
   // Weight and momentum: quick first step, tapering to top speed; braking, cutting and reversing all take grip.
   stride(q,mx,mz,tb,has,u,dt){
     const M=MOVE[this.arc?'arcade':'real'],b=this.b;let sp=M.top*(tb?M.sprint:1)*(has?.94:1)*(u?1:this.lv.spd)*(1+(2-q.h)*.12)*(q.bst>0?1.1:1);
     if(q.act==='pass'||q.act==='steal')sp*=.45;if(q.act==='cheer')sp*=.3;
     if(!tb&&this.pos!==q.team&&b.st==='held'){const f=mx*Math.sin(q.f)+mz*Math.cos(q.f),l=hyp(mx,mz);if(l>.2&&f/l<.4)sp*=.9} // sliding or backing up on defence
-    const wx=mx*sp,wz=mz*sp,v=hyp(q.vx,q.vz),push=M.push*(q.bst>0?1.5:1);
+    const hu=u?1.2:1,wx=mx*sp,wz=mz*sp,v=hyp(q.vx,q.vz),push=M.push*hu*(q.bst>0?1.5:1),brake=M.brake*hu,grip=M.grip*hu;
     if(v<1.4){const ax=wx-q.vx,az=wz-q.vz,l=hyp(ax,az),k=l>push*1.35*dt?push*1.35*dt/l:1;q.vx+=ax*k;q.vz+=az*k}
-    else{const ux=q.vx/v,uz=q.vz/v,al=wx*ux+wz*uz,lx=wx-al*ux,lz=wz-al*uz,ll=hyp(lx,lz),gain=push*clamp(1.45-v/(sp+.01),.25,1),da=al>v?Math.min(al-v,gain*dt):Math.max(al-v,-M.brake*(al<0?1.35:1)*dt),k=ll>M.grip*dt?M.grip*dt/ll:1;
+    else{const ux=q.vx/v,uz=q.vz/v,al=wx*ux+wz*uz,lx=wx-al*ux,lz=wz-al*uz,ll=hyp(lx,lz),gain=push*clamp(1.45-v/(sp+.01),.25,1),da=al>v?Math.min(al-v,gain*dt):Math.max(al-v,-brake*(al<0?1.35:1)*dt),k=ll>grip*dt?grip*dt/ll:1;
       q.vx+=ux*da+lx*k;q.vz+=uz*da+lz*k}
     q.x+=q.vx*dt;q.z+=q.vz*dt}
   // Dribble moves. The stick picks the move: sideways crosses over, forward into a defender spins, back steps back.
@@ -236,7 +236,7 @@ export class Sim{
     const close=(a.vx-c.vx)*nx+(a.vz-c.vz)*nz;if(foe&&close>2.6&&this.ph==='play'&&b.st==='held'&&(b.h===a.id||b.h===c.id)){const h=p[b.h];if(this.contact(h,h===a?c:a,close))return}if(close>0){const g=foe?1.08:.6;a.vx-=nx*close*ka*g;a.vz-=nz*close*ka*g;c.vx+=nx*close*kc*g;c.vz+=nz*close*kc*g;
       if(foe&&close>4.2&&this.ph==='play'){const h=b.st==='held'?p[b.h]:null;this.emit('bump',a.id,c.id);for(const[q,k]of[[a,ka],[c,kc]])if(!q.act&&q!==h&&!q.user&&k>.42&&rnd()<.5){q.act='stun';q.t=.2}}}}}
   brain(q,dt,has,assist){if(q.rest)return[0,0,false];
-    const b=this.b,A=q.ai,ohx=this.hoop(q.team),dir=Math.sign(ohx);A.t-=dt;const go=(x,z,t,slow=.6)=>{const dx=x-q.x,dz=z-q.z,d=hyp(dx,dz);if(d<.12)return[0,0,false];const k=Math.min(1,d/slow);return[dx/d*k,dz/d*k,t]};
+    const b=this.b,A=q.ai,ohx=this.hoop(q.team),dir=Math.sign(ohx);A.t-=dt;const go=(x,z,t,slow=.6)=>{const dx=x-q.x,dz=z-q.z,d=hyp(dx,dz);if(d<(q.still>.25?.3:.12))return[0,0,false];const k=Math.min(1,d/slow,Math.sqrt(d*.65));return[dx/d*k,dz/d*k,t]};
     const T=this.thr;if(T&&q.id===T.by)return[0,0,false];if(T&&q.id===T.rc&&this.pos===q.team){const[x,z]=this.throwSpot(q);return go(x,z,false,1)}
     if(this.ph==='score'||this.ph==='dead'||T&&T.x*(this.pos?-1:1)<3){const off=T?this.pos:this.ph==='score'?1-this.pos:this.next;const s=SPOTS[this.ct?5:this.n][q.slot];if(q.team===off)return q.id!==this.inb?go(-dir*2+dir*q.slot*2,s[1],false,2):this.ph==='score'?go(-dir*(HL-1.5),clamp(b.z,-1.2,1.2),true,.8):go(clamp(b.x,-HL+.6,HL-.6),clamp(b.z,-HW+.6,HW-.6),false,.8);return go(-dir*(HX-(s[0]*.6+2.2)),s[1]*.6,true,2)}
     if(this.ph!=='play'&&!T)return[0,0,false];
@@ -251,7 +251,7 @@ export class Sim{
       if((q.key||0)>1.7){A.cut=0;A.t=1.2;A.tx=ohx-dir*3.5;A.tz=(q.z<0?-1:1)*4.4}
       if(b.st==='pass'&&b.to===q.id)return go(q.x+(b.x-q.x)*.2,q.z+(b.z-q.z)*.2,false);if(!A.tx)A.t=0;
       const h=b.st==='held'?this.p[b.h]:null;if(h&&!A.cut&&A.t<1.4&&hyp(h.x-A.tx,h.z-A.tz)<2.6&&Math.abs(h.x-ohx)<9){A.tz=clamp(A.tz+(A.tz>=h.z?3.4:-3.4),-6.6,6.6);A.tx=ohx-dir*clamp(Math.abs(ohx-A.tx)+.8,3,8);A.t=1.4} // make room for the drive
-return go(A.tx,A.tz,Math.abs(q.x-A.tx)>7,1)}
+if(!A.cut&&q.still>.3&&hyp(A.tx-q.x,A.tz-q.z)<.9)return[0,0,false];const g=go(A.tx,A.tz,Math.abs(q.x-A.tx)>7,1);if(!A.cut&&!g[2]){g[0]*=.7;g[1]*=.7}return g} // off the ball people jog to a spot and sprint only on a cut
     // defence: stay between your player and the basket, reading them a beat late; press shooters, sag off drivers, help in the lane
     const foes=this.p.filter(o=>o.team!==q.team&&!o.rest),m=foes[q.slot]||foes[0],hx=-ohx,on=b.st==='held'&&b.h===m.id,L=assist?1:this.lv.def,lag=1-Math.exp(-dt*(assist?14:4+L*7));A.vx=(A.vx||0)+(m.vx-(A.vx||0))*lag;A.vz=(A.vz||0)+(m.vz-(A.vz||0))*lag;
     const dx=hx-m.x,dz=-m.z,d=hyp(dx,dz)||1,coming=b.st==='pass'&&b.to===m.id;let gap=on||coming?(d<8.6?1.15+clamp(80-m.s[0],0,30)*.02:2.2):Math.min(3.2,1.5+hyp(m.x-b.x,m.z-b.z)*.14);gap=Math.min(gap+(1-L)*.9,d*.7);
