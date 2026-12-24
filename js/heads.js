@@ -113,7 +113,7 @@ export function skinMaterial(std,TX,l,arch){
 // ---------------------------------------------------------------- hair
 // Short hair and beards are a stack of thin layers standing off the skin, each showing only the strands that reach it.
 // kind: 0 curls, 1 straight strands, 2 twists, 3 braided rows
-const KIND={buzz:0,fade:0,curls:0,afro:0,hightop:0,twists:2,locs:2,cornrows:3,short:1,side:1,messy:1,long:1};
+const KIND={buzz:0,fade:0,curls:0,afro:0,hightop:0,twists:2,locs:2,cornrows:3,short:1,side:1,messy:1,long:1,bun:1};
 const no=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
 const vno=(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),e=t=>t*t*(3-2*t),a=e(x-X),b=e(y-Y),c=e(z-Z),m=(p,q,k)=>p+(q-p)*k;return m(m(m(no(X,Y,Z),no(X+1,Y,Z),a),m(no(X,Y+1,Z),no(X+1,Y+1,Z),a),b),m(m(no(X,Y,Z+1),no(X+1,Y,Z+1),a),m(no(X,Y+1,Z+1),no(X+1,Y+1,Z+1),a),b),c)};
 const bandAt=(y,z)=>y-(2.158+(z-.055)*.17); // height above the middle of a headband
@@ -130,6 +130,7 @@ function length(l,x,y,z,n){const s=l.hs,up=clamp((y-2.10)/.14,0,1),top=sst(2.155
     case'cornrows':h=.0085*sst(2.05,2.09,y);break;
     case'locs':h=.013*sst(2.06,2.10,y);break;
     case'short':h=(.005+.017*sst(2.13,2.20,y))*(.35+.65*s);c=[x*.10+Math.sin(x*160+z*50)*.004*top,-.004*side,.014*s*top*(ff>.5?1:.7)];break;
+    case'bun':h=.0065;c=[-x*.05,.004*side,-.010];break;
     case'side':h=(.006+.017*sst(2.13,2.19,y))*(.4+.6*s);c=[.034*s*(x>-.035?1:-.8)*top,-.012*side-(Math.abs(x+.035)>.05?.012*top:0)-.010*ff,.020*s*top*(ff>.4?1:-.3)];break;
     case'messy':{const a=vno(x*28+3,y*28,z*28)*6.28*1.5;h=(.007+.022*sst(2.12,2.19,y))*(.4+.6*s);c=[Math.cos(a)*.020*top*s+x*.1,-.012*side-.012*ff,Math.sin(a)*.014*top*s+.020*ff*s];break}
     case'long':{const bk=1-sst(.03,.11,z);h=(.016+.014*top)*(.5+.5*s);c=[x*.10+Math.sin(z*90+y*60)*.007+.020*top*(x>-.02?1:-1)*ff,-.045*s*(1-.75*top)-.012*bk,-.035*s*(top*.8+.2)+(z>.1?-.02:0)];break}
@@ -209,6 +210,9 @@ export function dress(pl,l,g,B,std,add,h,lite){
   const kd=KIND[l.hair];if(kd!==undefined)layered(false,kd);
   if(beardLen(l,0,2,.15)>0&&!(lite&&l.beard!=='big'))layered(true,0);
   if(l.hair==='locs'||l.hair==='cornrows'&&l.tail>0){const r=ropes(g,l,rnd);if(r.ix.length){const m=std({color:l.u.uHair.value.clone().multiplyScalar(1.5),roughness:.85,envMapIntensity:.45});m.defines={USE_UV:''};m.customProgramCacheKey=()=>'rope';m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <map_fragment>','{float a=fract(vUv.x)*6.2832,w=sin(vUv.y*'+(l.hair==='locs'?'9.':'14.')+'+a*2.);diffuseColor.rgb*=.75+.4*w;}')};out.push(add(rigid(r.pos,r.nor,r.ix,r.uv),m,true))}}
+  if(l.hair==='bun'){const P=g.attributes.position.array;let y=0,z=0,b=9;for(let i=0;i<P.length/3;i++){const d=Math.hypot(REF[i*3],REF[i*3+1]-2.205,REF[i*3+2]+.018);if(d<b){b=d;y=P[i*3+1];z=P[i*3+2]}}
+    const k=new T.IcosahedronGeometry(1,3),a=k.attributes.position,pos=[],R=.024+.008*l.hs;for(let i=0;i<a.count;i++){const X=a.getX(i),Y=a.getY(i),Z=a.getZ(i),w=1+.09*Math.sin(Math.atan2(Y,X)*3+Z*7);pos.push(X*R*1.05*w,y+.010+Y*R*w,z-.014+Z*R*.95*w)}
+    out.push(add(rigid(pos,a.array,[...Array(a.count).keys()]),std({color:l.u.uHair.value.clone().multiplyScalar(1.2),roughness:.8,envMapIntensity:.45}),true));k.dispose()}
   if(l.on.band){ // a ring laid over the widest point in every direction
     const P=g.attributes.position.array,n=56,R=new Float32Array(n),pt=[];let cx=0,dy=-9;for(let i=0;i<P.length/3;i++)if(REF[i*3+1]>2.05&&Math.abs(REF[i*3])<.115){if(P[i*3+1]>dy)dy=P[i*3+1];if(Math.abs(bandAt(REF[i*3+1],REF[i*3+2]))<.02&&!(Math.abs(REF[i*3])>.08&&REF[i*3+1]<2.142))pt.push(i)}
     let my=0;for(const i of pt)my+=P[i*3+1]-(P[i*3+2]*.17);my/=pt.length;const cz=.055;for(const i of pt){const a=Math.atan2(P[i*3+2]-cz,P[i*3]),r=Math.hypot(P[i*3],P[i*3+2]-cz),k=Math.round((a/6.28318+1)*n)%n;R[k]=Math.max(R[k],r)}for(let t=0;t<6;t++)for(let i=0;i<n;i++)if(!R[i])R[i]=R[(i+1)%n]||R[(i+n-1)%n];

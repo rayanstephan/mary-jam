@@ -4,12 +4,12 @@ import {hash,KITS} from './teams.js';import {drawEmblem,FONT} from './logos.js';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 let G,BIN,AM,AB,NB,B={};const TX={};
 const tl=new T.TextureLoader(),load=(n,srgb=true,flip=true)=>new Promise((r,j)=>tl.load('assets/'+n+(window.MJV||''),t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.flipY=flip;t.anisotropy=4;r(TX[n.split('.')[0]]=t)},undefined,j));
-export const HAIR={f:['curly01','ponytail01','braid01','bob02','long01','afro01','short02'],m:['none','short01','afro01','short04','short02']};
+export const HAIR={f:['curly01','ponytail01','braid01','bob02','long01','afro01','short02']};
 export const HAIRNAME={curly01:'Long curly',ponytail01:'Ponytail',braid01:'Braid',bob02:'Bob',long01:'Long',afro01:'Afro',short02:'Short'};
 export const SKINS=[['skin_fC','#ffffff',1.32],['skin_fC','#fce4c2',1.08],['skin_fC','#e6c79f'],['skin_fA','#ffe6d8'],['skin_fA','#c9a596']]; // picture, tint, brightness
 export const HAIRCOL=['#1b1512','#3a2417','#6b4326','#a8743c','#d9b46c','#8e2f1a'];
 export async function loadCharacters(prog=()=>{}){
-  const names=['skin_mA.jpg','skin_mC.jpg','skin_mS.jpg','skin_fA.jpg','skin_fC.jpg','brow.webp','eye.jpg','shoes.jpg','face.jpg','eye2.jpg','brow2.webp','brow3.webp','lash.webp',...['curly01','afro01','short01','short02','short04','ponytail01','braid01','bob02','long01'].map(h=>`hair_${h}.webp`)];let n=0;const total=names.length+10,tick=x=>{prog(++n/total);return x};
+  const names=['skin_mA.jpg','skin_mC.jpg','skin_fA.jpg','skin_fC.jpg','brow.webp','eye.jpg','shoes.jpg','face.jpg','eye2.jpg','brow2.webp','brow3.webp','lash.webp',...['curly01','afro01','short02','ponytail01','braid01','bob02','long01'].map(h=>`hair_${h}.webp`)];let n=0;const total=names.length+10,tick=x=>{prog(++n/total);return x};
   const j=f=>fetch('assets/'+f+(window.MJV||'')).then(r=>r.json()).then(tick),b=f=>fetch('assets/'+f+(window.MJV||'')).then(r=>r.json()).then(o=>{const t=atob(o.b64),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer}).then(tick);
   const r=await Promise.all([j('players.json'),b('players.data.json'),j('anims.json'),b('anims.data.json'),j('motion.json'),b('motion.data.json'),j('looks.json'),load('suit_normal.jpg',false).then(tick),load('suit_ao.jpg',false).then(tick),load('face_bump.jpg',false).then(tick),...names.map(x=>load(x).then(tick))]);
   G=r[0];BIN=r[1];AM=r[2];AB=new Int16Array(r[3]);NB=G.bones.length;H.init(r[6],G,BIN);initMotion(r[4],r[5],G.bones,G.arch.m0.joints);G.bones.forEach((x,i)=>B[x[0]]=i);
