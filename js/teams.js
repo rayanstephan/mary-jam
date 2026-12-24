@@ -1,9 +1,10 @@
+import {NBL_LOOKS} from './looks-nbl.js';
 // Teams, starters and colours. Everything here is plain text: edit a name, a number or a colour and reload.
 // Order matters: the first two play in Arcade (2-on-2), the first one plays 1-on-1.
 // Colours checked 24 December 2026. Minnesota's and the Clippers' are close matches: no exact codes were published.
 // Line-ups checked 23 December 2026. Each player: name, number, height in metres, [three-point, inside, defence] out of 99.
 const T=(id,city,name,c1,c2,c3,...p)=>({id,city,name,c1,c2,c3,players:p.map(([n,num,h,s])=>({name:n,num,h,s}))});
-export const TEAMS=[
+const NBA=[
 T('GSW','Golden State','Warriors','#1d428a','#ffc72c','#ffffff',['Stephen Curry',30,1.88,[99,82,68]],['Draymond Green',23,1.98,[66,72,92]],['Brandin Podziemski',2,1.93,[82,74,74]],['Yaxel Lendeborg',1,2.06,[74,80,78]],['Al Horford',20,2.03,[78,70,82]]),
 T('ATL','Atlanta','Hawks','#c8102e','#fdb927','#ffffff',['Jalen Johnson',1,2.03,[74,88,80]],['Dyson Daniels',5,2.01,[68,78,94]],['Nickeil Alexander-Walker',7,1.96,[84,76,82]],['Onyeka Okongwu',17,2.08,[70,84,82]],['Kingston Flemings',4,1.93,[76,80,74]]),
 T('BOS','Boston','Celtics','#007a33','#ffffff','#ba9653',['Jayson Tatum',0,2.03,[88,90,82]],['Derrick White',9,1.93,[88,76,90]],['Paul George',13,2.03,[86,80,82]],['Payton Pritchard',11,1.85,[90,76,70]],['Neemias Queta',88,2.13,[40,84,82]]),
@@ -35,6 +36,22 @@ T('TOR','Toronto','Raptors','#ce1141','#000000','#ffffff',['Scottie Barnes',4,2.
 T('UTA','Utah','Jazz','#4e008e','#79a3dc','#ffffff',['Lauri Markkanen',23,2.16,[90,88,70]],['Keyonte George',3,1.93,[86,82,62]],['Darryn Peterson',22,1.98,[86,86,74]],['Jaren Jackson Jr.',20,2.08,[82,84,92]],['Jusuf Nurkić',30,2.11,[60,80,76]]),
 T('WAS','Washington','Wizards','#002b5c','#e31837','#c4ced4',['Trae Young',3,1.88,[88,84,54]],['Anthony Davis',23,2.08,[70,91,92]],['AJ Dybantsa',4,2.06,[80,88,78]],['Alex Sarr',20,2.13,[74,82,90]],['Kyshawn George',18,2.03,[82,76,76]]),
 ];
+// Australia's NBL, 2026-27 season. Line-ups, numbers and heights checked 24 December 2026 against each club's roster on Wikipedia.
+// Injured stars are kept in: Goulding, Dellavedova, Jackson-Cartwright, Lual-Acuil and Hamilton were out on that date.
+const NBL=[
+T('SYD','Sydney','Kings','#5b4099','#ffc528','#ffffff',['Kendric Davis',1,1.80,[88,88,72]],['Xavier Cooks',10,2.03,[62,88,90]],['Matthew Dellavedova',8,1.93,[82,72,84]],['Torrey Craig',2,1.98,[80,76,88]],['Harry Wessels',9,2.16,[30,82,80]]),
+T('ADE','Adelaide','36ers','#000943','#ed1b2f','#a2a089',['Bryce Cotton',11,1.82,[95,88,70]],['Zylan Cheatham',45,2.03,[74,86,84]],['John Jenkins',12,1.93,[90,74,66]],['Nick Rakocevic',31,2.11,[48,84,78]],['Isaac White',2,1.88,[84,72,68]]),
+T('BNE','Brisbane','Bullets','#064591','#fab81b','#ffffff',['Arnas Velička',1,1.95,[80,82,74]],['Jaylin Williams',2,2.03,[78,84,78]],['Nate Hinton',4,1.96,[78,80,86]],['Mitch Norton',8,1.84,[80,68,82]],['Tyrell Harrison',24,2.14,[20,86,84]]),
+T('CNS','Cairns','Taipans','#f79239','#1c2651','#ffffff',['Jack McVeigh',9,2.03,[89,82,72]],['Jaylon Brown',3,1.83,[84,82,70]],['Malique Lewis',33,2.02,[76,82,82]],['Reyne Smith',2,1.88,[92,68,64]],['Keanu Pinder',25,2.10,[60,86,80]]),
+T('ILL','Illawarra','Hawks','#000000','#ec2227','#ffffff',['Tyler Harvey',1,1.93,[90,82,68]],['Sam Froling',13,2.13,[62,88,78]],['Milton Doyle',35,1.93,[84,82,76]],['Kelan Martin',30,1.96,[84,82,72]],['Raul Neto',19,1.88,[80,78,76]]),
+T('MEL','Melbourne','United','#000526','#0054ff','#ffffff',['Cole Anthony',3,1.88,[86,86,68]],['Chris Goulding',43,1.92,[93,74,64]],['Joe Ingles',7,2.03,[88,74,78]],['Luke Travers',23,2.01,[72,82,86]],['Josh Oduro',2,2.06,[56,86,80]]),
+T('NZB','New Zealand','Breakers','#000000','#7ac8ed','#ffffff',['Parker Jackson-Cartwright',6,1.80,[86,86,72]],['Sam Mennenga',3,2.06,[78,84,76]],['Josiah-Jordan James',30,1.98,[82,78,82]],['Dejan Vasiljevic',34,1.90,[91,74,66]],['Charles Bediako',8,2.11,[20,84,88]]),
+T('PER','Perth','Wildcats','#ee0000','#000000','#ffffff',['Kristian Doolittle',5,2.01,[82,88,80]],['Brandon Knight',17,1.88,[86,80,70]],['Dylan Windler',3,1.98,[86,78,78]],['Elijah Pepper',40,1.93,[86,78,70]],['Jo Lual-Acuil',0,2.11,[66,86,82]]),
+T('SEM','S.E. Melbourne','Phoenix','#303030','#6abe2a','#b2beb5',['Nathan Sobey',20,1.90,[88,86,74]],['Jordan Hunter',1,2.13,[30,86,84]],['Will Cherry',29,1.85,[80,80,86]],["D'Shawn Schwartz",99,2.01,[86,78,76]],['Yannis Morin',12,2.08,[56,80,84]]),
+T('TAS','Tasmania','JackJumpers','#012a22','#fbad3e','#008b47',['Bryce Hamilton',0,1.93,[84,86,74]],['Will Magnay',22,2.08,[44,84,94]],['Taran Armstrong',1,1.96,[78,82,72]],['Josh Bannan',33,2.08,[74,84,78]],['Dakota Mathias',31,1.93,[91,70,72]]),
+];
+for(const t of NBL)for(const p of t.players)p.look=NBL_LOOKS[p.name];
+export const LEAGUES={NBA,NBL},TEAMS=[...NBA,...NBL],leagueOf=id=>NBL.some(t=>t.id===id)?'NBL':'NBA';
 // Home jerseys. A team not listed here wears its first colour with its second as trim. Away jerseys are white for everyone.
 // Those are lettered in the second colour too.
 // [jersey, trim, thin stripe, lettering, lettering outline]
@@ -57,6 +74,14 @@ POR:['#000000','#e03a3e','#ffffff','#ffffff','#e03a3e'],
 SAC:['#000000','#5a2d81','#63727a','#ffffff','#5a2d81'],
 TOR:['#ce1141','#000000','#ffffff','#ffffff','#000000'],
 WAS:['#e31837','#002b5c','#ffffff','#ffffff','#002b5c'],
+ADE:['#000943','#ed1b2f','#a2a089','#ffffff','#ed1b2f'],
+CNS:['#f79239','#1c2651','#ffffff','#ffffff','#1c2651'],
+ILL:['#000000','#ec2227','#ffffff','#ffffff','#ec2227'],
+MEL:['#000526','#0054ff','#ffffff','#ffffff','#0054ff'],
+NZB:['#000000','#7ac8ed','#ffffff','#ffffff','#000000'],
+PER:['#ee0000','#000000','#ffffff','#ffffff','#000000'],
+SEM:['#303030','#6abe2a','#b2beb5','#ffffff','#303030'],
+TAS:['#012a22','#fbad3e','#008b47','#ffffff','#012a22'],
 };
 // The official team logos, for everyone who plays. To change one, replace its file in the logos folder.
 // If a file is missing or fails to load, the logo drawn in logos.js is used instead.

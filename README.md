@@ -2,14 +2,14 @@
 
 A basketball game that runs in the browser. Realistic mode (5-on-5, 3-on-3, 1-on-1) and Arcade mode (2-on-2), on your own or with friends using a four-letter game code.
 
-It is a fan-made game for family fun. It is not commercial, and it is not connected with or endorsed by the NBA, its teams or its players.
+It is a fan-made game for family fun. It is not commercial, and it is not connected with or endorsed by the NBA, its teams or its players, nor with Australia's NBL.
 
-- `js/teams.js` holds the team names, colours, players and numbers.
+- `js/teams.js` holds the NBA and NBL (Australia) teams: names, colours, players and numbers. `js/looks-nbl.js` holds what the NBL players look like.
 - `js/looks.js` says what each player looks like (skin tone, hair, beard, build, accessories), in plain words you can edit. `js/heads.js` turns that into a face and hair, using the sliders in `assets/looks.json`. They are game characters with made-up faces, not copies of real ones.
 - `logos/` holds the official team logos, made by `tools/logos.py` from Wikipedia's team articles. If one fails to load, `js/logos.js` draws a spare.
-- Music: put a song in `assets/music/` and name it in `THEME` at the top of `js/music.js`. Players can also choose their own in Options.
+- Music: a team can have a song that plays while it is playing, with the crowd clapping along. Run `python3 tools/song.py SONG TEAM`, then add the team to `SONGS` in `js/music.js`. Players can also choose their own songs in Options.
 - `js/photos.js` lists the photos on the team and player screens, with their photographers. `tools/photos.py` fetches them from Wikipedia and Wikimedia Commons and writes that file; the credits show in the game under Options.
-- `js/rules.js` and `js/fouls.js` hold the rules and fouls, `js/contests.js` the four contests, `js/replay.js` and `js/fly.js` the replays and free camera, `js/dressing.js` the scoreboard, roof, benches and camera flashes.
+- `js/rules.js` and `js/fouls.js` hold the rules and fouls, `js/contests.js` the four contests, `js/practice.js` the practice mode and its list of moves, `js/replay.js` and `js/fly.js` the replays and free camera (Pause offers both; online, pausing stops the game for everyone), `js/dressing.js` the scoreboard, roof, benches and camera flashes.
 - `js/boom.js` draws the explosion when a team scores in Arcade mode. `showScorer` in `js/main.js` adds the scorer's name and the team logo. `blast` in `js/main.js` sets how big it is, and `roar` in `js/audio.js` is the crowd.
 - There is no build step: serve the folder with any web server.
 
