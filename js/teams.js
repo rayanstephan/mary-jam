@@ -58,9 +58,8 @@ SAC:['#000000','#5a2d81','#63727a','#ffffff','#5a2d81'],
 TOR:['#ce1141','#000000','#ffffff','#ffffff','#000000'],
 WAS:['#e31837','#002b5c','#ffffff','#ffffff','#002b5c'],
 };
-// Logo pictures for everyone who plays. Put the file in the logos folder and add a line such as GSW:'logos/GSW.png',
-// A team without a line keeps the logo drawn in logos.js.
-export const PICTURES={
-};
+// The official team logos, for everyone who plays. To change one, replace its file in the logos folder.
+// If a file is missing or fails to load, the logo drawn in logos.js is used instead.
+export const PICTURES=Object.fromEntries(TEAMS.map(t=>[t.id,`logos/${t.id}.webp`]));
 export const team=id=>TEAMS.find(t=>t.id===id)||TEAMS[0];
 export const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};

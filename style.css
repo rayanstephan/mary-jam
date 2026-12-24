@@ -35,7 +35,11 @@ body[data-in=touch] #zone{display:block}body[data-in=touch] #pads{display:block}
 #tip{position:absolute;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);background:rgba(10,14,24,.72);padding:7px 16px;border-radius:6px;max-width:44vw;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}#tip.on{opacity:1}
 #turn{position:fixed;inset:0;background:var(--c1);display:none;place-items:center;text-align:center;font:400 30px Anton,Impact,sans-serif;padding:30px;z-index:9}@media(orientation:portrait) and (max-width:700px){body[data-screen=game] #turn{display:grid}}
 @media(max-height:460px){#tip{bottom:auto;top:62px;font-size:15px;padding:5px 12px}#pads{transform:scale(.86);transform-origin:100% 100%}#home h1{font-size:72px;width:auto}#home{gap:12px}#home nav{grid-template-columns:1fr 1fr;width:440px;gap:8px}.pick canvas{width:54px;height:54px}.tp{min-height:96px}.panel h2{font-size:24px}.row{min-height:50px}#bug{height:40px}#fouls{top:calc(var(--st) + 43px)}#call{top:26%}.tm b{font-size:24px}}@media(max-width:620px){.two,.sides,.modes{grid-template-columns:1fr}.panel.side{width:100%;top:46%}.vs{grid-template-columns:1fr}.vs>i{text-align:center}}
-@media(prefers-reduced-motion:reduce){#call.on{animation-timing-function:step-end}}
+/* Arcade: who scored, with the team's logo below, in the middle of the explosion */
+#scorer{position:absolute;z-index:1;left:0;top:0;pointer-events:none;visibility:hidden}#scorer.on{visibility:visible}#scorer>div{display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.8vmin,8px);opacity:0}#scorer.on>div{animation:who 1.9s both}
+#scorer b{font:400 clamp(30px,min(7vw,9.4vh),80px)/1.05 Anton,Impact,"Arial Narrow",sans-serif;text-transform:uppercase;white-space:nowrap;color:#fff;-webkit-text-stroke:.14em #10131c;paint-order:stroke fill;text-shadow:0 .07em 0 #10131c}#scorer canvas{width:clamp(100px,30vmin,250px);height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
+@keyframes who{0%{opacity:0;transform:scale(.2)}10%{opacity:1;transform:scale(1.14)}16%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){#call.on,#scorer.on>div{animation-timing-function:step-end}}
 html.zoomed,html.zoomed *{touch-action:auto!important}
 
 #pads[data-ct=ft] button:not(.main),#pads[data-ct=three] button:not(.main),#pads[data-ct=dunk] [data-act=pass]{display:none}

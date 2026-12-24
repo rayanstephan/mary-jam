@@ -1,8 +1,22 @@
-import * as THREE from 'three';import {TEAMS,team,PICTURES} from './teams.js';import {PLAYER_PHOTOS,TEAM_PHOTOS} from './photos.js';import {Sim,SHOT_T,HL,HW,HX} from './sim.js';import {loadCharacters,HAIR,HAIRNAME,HAIRCOL,SKINS,drawEmblem,Player} from './characters.js';import {fontsReady} from './logos.js';import {View} from './view.js';import {inp,poll,setup as setupInput,kind} from './input.js';import * as A from './audio.js';import * as C from './commentary.js';import * as M from './music.js';import {CALLS} from './rules.js';import {FOUL} from './fouls.js';import {CONTESTS,contestMode} from './contests.js';import {connect,newCode} from './net.js';
+import * as THREE from 'three';
+import {TEAMS,team,PICTURES} from './teams.js';
+import {PLAYER_PHOTOS,TEAM_PHOTOS} from './photos.js';
+import {Sim,SHOT_T,HL,HW,HX,RIM} from './sim.js';
+import {loadCharacters,HAIR,HAIRNAME,HAIRCOL,SKINS,drawEmblem,Player} from './characters.js';
+import {fontsReady} from './logos.js';
+import {View} from './view.js';
+import {inp,poll,setup as setupInput,kind} from './input.js';
+import * as A from './audio.js';
+import * as C from './commentary.js';
+import * as M from './music.js';
+import {CALLS} from './rules.js';
+import {FOUL} from './fouls.js';
+import {CONTESTS,contestMode} from './contests.js';
+import {connect,newCode} from './net.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const DEF={look:3,hair:'curly01',hairCol:2,skin:1,num:30,h:160,team:'GSW',opp:'LAL',mode:'arcade',ct:'three',n:3,level:'easy',q:60,lock:true,sound:true,voice:true,big:false,gfx:'high',asMary:true,name:'',music:true,mvol:.5,picks:{}};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('maryjam')||'{}')}}catch{}if(S.look===undefined||!/"look"/.test(localStorage.getItem('maryjam')||''))for(const k of['look','hair','hairCol','skin','h'])S[k]=DEF[k];if(S.look<3){S.look=3;if(S.skin===2)S.skin=1}const save=()=>{try{localStorage.setItem('maryjam',JSON.stringify(S))}catch{}};
-const imgs={};const loadImgs=()=>Promise.all(TEAMS.map(t=>new Promise(r=>{let d=null;try{d=localStorage.getItem('mj_logo_'+t.id)}catch{}d=d||PICTURES[t.id];if(!d)return r();const i=new Image;i.onload=()=>{imgs[t.id]=i;r()};i.onerror=r;i.src=d})));
+const imgs={};const loadImgs=()=>Promise.all(TEAMS.map(t=>new Promise(r=>{let d=null;try{d=localStorage.getItem('mj_logo_'+t.id)}catch{}d=d||PICTURES[t.id]+(window.MJV||'');const i=new Image;i.onload=()=>{imgs[t.id]=i;r()};i.onerror=r;i.src=d})));
 let view,sim=null,cfg=null,meId='me',screen='load',acc=0,last=0,evSeen=0,role='solo',net=null,lobby=null,snaps=[],guests={},slowT=0,paused=false,stillMary=null,tips={},gt=0;
 const go=s=>{screen=s;M.place(s);document.body.dataset.screen=s;if(s==='mary')showMary();else if(stillMary){stillMary=null;view.fill&&view.fill.removeFromParent();attract()}drawNames();if(s==='setup')drawSetup();if(s==='options')drawOptions();if(s==='friends')$('#fmsg').textContent=''};
 // Names are typed by players and shown on other people's screens: letters, numbers and a few marks, 12 at most.
@@ -18,7 +32,7 @@ const isCt=()=>S.mode==='contest',ctKind=()=>Object.hasOwn(CONTESTS,S.ct)?S.ct:'
 const sideN=()=>S.mode==='arcade'?2:isCt()?(role==='host'?clamp(Math.max(...[0,1].map(t=>people().filter(p=>p.team===t).length)),1,3):1):+S.n;
 function makeCfg(stars=[S,null]){const n=sideN();return{mode:isCt()?contestMode(ctKind()):S.mode,contest:isCt()?ctKind():null,n,level:S.level,quarter:+S.q,teams:[lineup(team(S.team),n,stars[0],picks(S.team)),lineup(team(S.opp),n,stars[1],picks(S.opp))]}}
 // ------------------------------------------------------------ games
-function begin(c){cfg=c;view.load(c,imgs);view.orbit=false;evSeen=0;acc=0;paused=false;hud();go('game');A.unlock();A.level(.16);lastScore='';gt=0;tips={};A.loadCrowd();beatT=0;C.start(c)}
+function begin(c){cfg=c;view.load(c,imgs);view.orbit=false;evSeen=0;acc=0;paused=false;hud();go('game');A.unlock();A.level(.16);lastScore='';who=null;$('#scorer').classList.remove('on');gt=0;tips={};A.loadCrowd();beatT=0;C.start(c)}
 function solo(){role='solo';meId='me';const c=makeCfg();sim=new Sim(c);sim.addUser('me',0,S.lock,'star');begin(c)}
 function attract(){role='attract';const c={...makeCfg(),contest:null,mode:'arcade',n:2,level:'hard',quarter:600};c.teams=[lineup(team(S.team),2,S),lineup(team(S.opp),2,null)];cfg=c;sim=new Sim(c);view.load(c,imgs);view.orbit=true;evSeen=0;A.level(.05)}
 function showMary(){role='mary';sim=null;const c={mode:'real',n:1,teams:[lineup(team(S.team),1,S),{...team(S.opp),players:[]}]};cfg=c;view.load(c,imgs);stillMary={spin:0};A.level(0);if(!view.fill){view.fill=new THREE.PointLight('#fff1e2',9,12,1.6);view.fill.position.set(.4,1.15,7.6)}view.scene.add(view.fill)}
@@ -81,16 +95,22 @@ const pick=a=>a[Math.random()*a.length|0];
 // How loudly the crowd takes it: your own team's plays get the cheers, the other team's a polite clap.
 let beatT=0;const mine=g=>{const i=g.p.findIndex(p=>p.user&&p.user===meKey());return i>=0&&i>=cfg.n?1:0};
 function crowdPlay(g,team,size,by,big){const m=team===mine(g);if(size)A.cheer(m?size:Math.min(.34,size*.4));view.arena.hype(m?.55+size*.65:.45);if(by!==undefined)view.celebrate(team,by,big)}
+// The scorer's name with the team's logo below, in the explosion. It stays on the hoop, but always fully on the screen and clear of the big call.
+let who=null;const scorer=(g,i)=>{const pl=view.players[i].pl,u=g.p[i].user;if(pl.star||!u)return pl.name;const n=u===meKey()?cleanName(S.name):labelFor(u);return n&&!/^(Host|Player \d)$/.test(n)?n:pl.name};
+function showScorer(g,i,tm){const e=$('#scorer'),b=e.querySelector('b'),c=e.querySelector('canvas'),x=c.getContext('2d'),t=cfg.teams[tm];b.textContent=scorer(g,i);b.style.fontSize='';const im=imgs[t.id];c.height=im?Math.ceil(12+348*Math.min(1,im.height/im.width)):360;drawEmblem(x,180,c.height/2,174,t,im);const max=innerWidth*(innerWidth<innerHeight?.9:.3);if(b.offsetWidth>max)b.style.fontSize=parseFloat(getComputedStyle(b).fontSize)*max/b.offsetWidth+'px';
+  const wait=view.t-jamAt<.6?.35:0;e.firstElementChild.style.animationDelay=wait+'s'; // a dunk is seen first
+  e.classList.remove('on');void e.offsetWidth;e.classList.add('on');who={t:1.9+wait,side:tm?-1:1,w:e.offsetWidth/2+14,h:e.offsetHeight/2,x:null};moveScorer(0)}
+function moveScorer(dt){if(!who)return;const e=$('#scorer');if((who.t-=dt)<=0){who=null;e.classList.remove('on');return}const[px,py]=view.screen(who.side*HX,RIM,0),{w,h}=who,W=innerWidth,H=innerHeight,x=clamp(px,w,Math.max(w,W-w)),y=clamp(py,(W<H?H*.21+Math.min(96,W*.085)+24:70)+h,Math.max(h,H*.86-h)),k=who.x===null?1:1-Math.exp(-dt*9);who.x=who.x===null?x:who.x+(x-who.x)*k;who.y=k===1?y:who.y+(y-who.y)*k;e.style.transform=`translate(${who.x.toFixed(1)}px,${who.y.toFixed(1)}px) translate(-50%,-50%)`}
 // Arcade mode: every basket blows up the hoop and the whole arena roars, whoever scored. Bigger for threes, then dunks and long threes, then buzzer-beaters.
 let jamAt=-9,shotFrom=0;
-function blast(g,team,pts){const p=g.clock<=.05?2.5:view.t-jamAt<.6||pts===3&&shotFrom>8.4?2:pts===3?1.5:1;view.explode(team,p);A.sfx.boom(p);A.roar(p,team===mine(g)?1:.75);view.arena.hype(1.2+p*.25)}
+function blast(g,by,team,pts){showScorer(g,by,team);const p=g.clock<=.05?2.5:view.t-jamAt<.6||pts===3&&shotFrom>8.4?2:pts===3?1.5:1;view.explode(team,p);A.sfx.boom(p);A.roar(p,team===mine(g)?1:.75);view.arena.hype(1.2+p*.25)}
 function crowdBeat(g,dt){if(g.ph!=='play'||g.pos===mine(g)){beatT=Math.min(beatT,18);return}beatT+=dt;if(beatT>24&&A.chant()){beatT=0;view.arena.hype(.75)}}
 function events(g){for(const[id,type,a,b,c]of g.ev||[]){if(id<=evSeen)continue;evSeen=id;view.ref.hear(type,a,b,g,cfg.n);if(role==='attract'){if(type==='score')view.arena.swish(a<cfg.n?1:-1);if(type==='dunk'||type==='oop')view.shake=.6;view.arena.hype(type==='score'?.8:0);continue}
     const arc=cfg.mode==='arcade',P=view.players[a],tm=a<cfg.n?0:1,mr=P&&P.pl.star,Y=arc?1:.8;
     switch(type){case'bounce':A.sfx.bounce(clamp(b/6,.15,1));break;case'rim':A.sfx.rim();C.on.rim();break;case'board':A.sfx.board();break;case'shot':if(P)shotFrom=Math.hypot((a<cfg.n?HX:-HX)-g.p[a].x,g.p[a].z);if(P&&g.p[a].user===meKey()){feedback(b);if(b%10===1){A.sfx.green();call('Perfect','#4bf07a')}}else if(Math.random()<.3)A.sfx.shoe();break;
-      case'score':{A.sfx.swish();view.arena.swish(a<cfg.n?1:-1);crowdPlay(g,tm,arc?0:cfg.contest==='three'?.3+b*.1:b===1?.4:Math.min(1,(b===3?.85:.6)+(g.clock<=0||g.q>=4&&g.clock<20&&Math.abs(g.s[0]-g.s[1])<4?.4:0)),a,b===3?3:0);if(arc)blast(g,tm,b);A.level(.55);setTimeout(()=>A.level(.16),1800);if(b===3){call(mr?'Splash!':'Three!','#ffd23a');}else if(mr&&g.p[a].act!=='dunk')call(`${P.pl.name} scores!`,'#ffd23a');C.on.score(P&&P.pl,tm,b,g.s,g.clock,b!==3&&P&&g.p[a].act==='dunk');break}
+      case'score':{A.sfx.swish();view.arena.swish(a<cfg.n?1:-1);crowdPlay(g,tm,arc?0:cfg.contest==='three'?.3+b*.1:b===1?.4:Math.min(1,(b===3?.85:.6)+(g.clock<=0||g.q>=4&&g.clock<20&&Math.abs(g.s[0]-g.s[1])<4?.4:0)),a,b===3?3:0);if(arc)blast(g,a,tm,b);A.level(.55);setTimeout(()=>A.level(.16),1800);if(b===3){call(mr?'Splash!':'Three!','#ffd23a');}else if(mr&&!arc&&g.p[a].act!=='dunk')call(`${P.pl.name} scores!`,'#ffd23a');if(cfg.contest==='three'){if(b===2)call('Worth 2!','#ffd23a')}else C.on.score(P&&P.pl,tm,b,g.s,g.clock,b!==3&&P&&g.p[a].act==='dunk');break}
       case'takeoff':if(arc){A.level(.4);tdunk=1}break;
-      case'dunk':A.sfx.slam();view.shake=arc?1.5:.7;jamAt=view.t;crowdPlay(g,tm,arc?0:1,a,1);for(let i=0;i<14;i++)view.puff((a<cfg.n?HX:-HX)+(Math.random()-.5)*.5,3,(Math.random()-.5)*.5,arc?'#ffb340':'#ffffff',.35,.5,3);call(mr?`${P.pl.name} jam!`:arc?pick(['Boom!','Slam!','Get up!']):'Slam!','#ff7a2a');C.on.dunk(P.pl,tm);break;
+      case'dunk':A.sfx.slam();view.shake=arc?1.5:.7;jamAt=view.t;crowdPlay(g,tm,arc?0:1,a,1);for(let i=0;i<14;i++)view.puff((a<cfg.n?HX:-HX)+(Math.random()-.5)*.5,3,(Math.random()-.5)*.5,arc?'#ffb340':'#ffffff',.35,.5,3);call(mr&&!arc?`${P.pl.name} jam!`:arc?pick(['Boom!','Slam!','Get up!']):'Slam!','#ff7a2a');C.on.dunk(P.pl,tm);break;
       case'fire':A.sfx.fire();crowdPlay(g,tm,1);call('On fire!','#ff5a1a');C.on.fire(P.pl,tm);break;
       case'block':A.sfx.board();crowdPlay(g,tm,.65);call('Blocked!','#7fd4ff');C.on.block(P.pl,tm);break;case'steal':A.sfx.push();crowdPlay(g,tm,.45);call('Steal!','#7fd4ff');C.on.steal(P.pl,tm);break;case'shove':A.sfx.push();C.on.shove(view.players[b]&&view.players[b].pl);view.arena.hype(.6);if(P&&g.p[a].user)call('Whoa!','#ff7a2a');break;
       case'pass':case'move':A.sfx.shoe();break;case'out':A.sfx.whistle();call('Out of bounds');C.on.out();break;case'violation':A.sfx.buzzer();call('Shot clock');C.on.shotclock();break;case'viol':A.sfx.whistle();call(CALLS[b]||'Violation');if(P&&g.p[a].user===meKey())tip('v'+b,WHY[b]);C.on.viol(b);break;case'goaltend':A.sfx.whistle();call('Goaltending');C.on.viol(6);break;
@@ -117,7 +137,7 @@ export function step(now){let dt=Math.min(.1,(now-last)/1000||0);last=now;if(!vi
   if(sim){if(role!=='attract'&&!paused){const i=poll();const all={[meId]:i};for(const k in guests)all[k]=guests[k].in||{};let k=1;if(role==='solo'){const d=sim.p.find(q=>q.act==='dunk');if(d&&d.dur&&d.t/d.dur>.35&&d.t/d.dur<1.02&&cfg.mode==='arcade')k=.5}acc+=dt*k;while(acc>=1/60){before();sim.step(1/60,all);acc-=1/60}}else if(role==='attract'){acc+=dt;while(acc>=1/60){before();sim.step(1/60,{});acc-=1/60}if(sim.ph==='over')attract()}
     const w=paused?1:acc*60,N=between(w);g={p:N.p,b:N.b,dr:sim.dr,pos:sim.pos,ph:sim.ph,sc:sim.sc,clock:sim.clock,q:sim.q,s:sim.s,tf:sim.tf,ct:sim.ct?sim.ctSnap():null,ev:sim.ev};if(role==='host'&&net){sendT+=dt;if(sendT>.04){sendT=0;net.set({s:sim.snap()})}}}
   if(!g){if(role!=='guest')view.render();return}
-  view.big=S.big&&role!=='attract';events(g);if(!view.arena)return;view.frame(g,paused&&role==='solo'?0:dt,meKey());if(screen==='game'){drawHud(g,dt);crowdBeat(g,paused?0:dt)}view.render()}
+  view.big=S.big&&role!=='attract';events(g);if(!view.arena)return;view.frame(g,paused&&role==='solo'?0:dt,meKey());if(screen==='game'){drawHud(g,dt);moveScorer(paused?0:dt);crowdBeat(g,paused?0:dt)}view.render()}
 // a guest finds its own player by the id the host gave it
 function whoAmI(){return myPeer}
 // ------------------------------------------------------------ menus

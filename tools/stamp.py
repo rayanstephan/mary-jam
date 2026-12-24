@@ -1,7 +1,7 @@
 """Run before every push: gives the scripts, styles and models a version, so browsers never mix old and new files."""
 import hashlib,json,pathlib,re
 R=pathlib.Path(__file__).resolve().parent.parent
-files=sorted([*R.glob('js/*.js'),R/'style.css',*[f for f in (R/'assets').rglob('*') if f.is_file()],*(R/'photos').glob('*.webp')])
+files=sorted([*R.glob('js/*.js'),R/'style.css',*[f for f in (R/'assets').rglob('*') if f.is_file()],*(R/'photos').glob('*.webp'),*(R/'logos').glob('*.webp')])
 h=hashlib.sha256(b''.join(f.read_bytes() for f in files)).hexdigest()[:8]
 imports={'three':'./lib/three.module.min.js',**{f'./js/{f.name}':f'./js/{f.name}?v={h}' for f in sorted(R.glob('js/*.js')) if f.name!='main.js'}}
 p=R/'index.html';s=p.read_text()

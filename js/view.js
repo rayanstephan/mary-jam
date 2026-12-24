@@ -47,7 +47,11 @@ export class View{
     if(this.orbit){const a=this.t*.12;this.cam.position.set(Math.sin(a)*3+this.cx*.6,2.3,10.5);this.cam.lookAt(this.cx*.8,1.5,0);this.cam.fov=as<1?52:34}
     else{const s=this.shake*this.shake*.16;this.cam.position.set(this.cx*.86+Math.sin(this.t*61)*s,4.9+Math.cos(this.t*53)*s,14.6);this.cam.lookAt(this.cx,1.95+(dunk?.7:0),-.5+this.cz*.22);let far=0;for(const q of g.p){const d=Math.abs(q.x-this.cx);if(d<7.5&&d>far)far=d}const half=this.half=lerp(this.half||5.5,Math.max(4.1,Math.min(arcade?5.6:6.5,far+1.3))*(as<1.55?.94:as>1.9?1.0:1),1-Math.exp(-dt*1.6));let fh=2*Math.atan(half/16.4);this.cam.fov=Math.min(58,Math.max(as>1.9?21:27,2*Math.atan(Math.tan(fh/2)/as)*57.3))*this.zoom}
     this.cam.updateProjectionMatrix();this.cam.updateMatrixWorld();this.adapt(dt)}
-  adapt(dt){if(this.noAdapt||document.hidden||dt<=0)return;this.avg=lerp(this.avg||.017,Math.min(.1,this.real||dt),.03);this.at=(this.at||0)+dt;if(this.at>2.5){this.at=0;if(this.avg>.026&&this.pr>.75){this.pr=Math.max(.75,this.pr*.84);if(this.pr<1&&this.mirror)this.mirror.visible=false;this.resize()}}}
+  // Slow frames lower the picture's sharpness. If that didn't help, something else sets the pace (a low-power 30 frames a second, say), so the sharpness comes back.
+  adapt(dt){if(this.noAdapt||document.hidden||dt<=0)return;this.avg=lerp(this.avg||.017,Math.min(.1,this.real||dt),.03);this.at=(this.at||0)+dt;if(this.at<=2.5)return;this.at=0;
+    if(this.try){const{pr,avg,mirror}=this.try;this.try=null;if(this.avg>avg*.93){this.pr=pr;if(this.mirror)this.mirror.visible=mirror;this.fixed=avg;this.resize();return}}
+    if(this.fixed&&this.avg<this.fixed*1.25)return;
+    if(this.avg>.026&&this.pr>.75){this.try={pr:this.pr,avg:this.avg,mirror:this.mirror&&this.mirror.visible};this.pr=Math.max(.75,this.pr*.84);if(this.pr<1&&this.mirror)this.mirror.visible=false;this.resize()}}
   render(){this.comp?this.comp.render():this.ren.render(this.scene,this.cam)}
   screen(x,y,z){const v=new T.Vector3(x,y,z).project(this.cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
 }
