@@ -12,7 +12,9 @@ function clip(pack,kind){const p=got(pack);if(!p)return null;const ks=Object.key
 const any=kind=>clip('all_'+m,kind),foul=kind=>clip('fouls_r',kind),more=kind=>clip('more',kind); // fouls and free throws are only in Realistic
 // Mary's lines say her name. With another name typed in, the 'x' lines are used: the same plays, called without a name.
 const her=pl=>pl.name.toLowerCase()==='mary',starred=(pl,k)=>any((her(pl)?'m':'x')+k),praise=pl=>any(her(pl)?'cm':'c3');
-function named(pl,team,kind){const n=`${ids[team]}_${m}`,p=got(n),i=p?p.players.indexOf(pl.name):-1;return i<0?null:clip(n,i+kind)}
+// A player without recorded lines (in Arcade, all but the first two of each team) gets the same plays without a name.
+const PLAIN={t3:'x3',t2:'x2',dk:'xd',fr:'xf',bl:'xb',st:'xs'};
+function named(pl,team,kind){const n=`${ids[team]}_${m}`,p=got(n),i=p?p.players.indexOf(pl.name):-1;return i<0?any(PLAIN[kind]):clip(n,i+kind)}
 async function sound([pack,key]){const id=pack+'.'+key;if(bufs[id])return bufs[id];const {ac}=bus(),t=atob(got(pack).clips[key]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return bufs[id]=await ac.decodeAudioData(u.buffer)}
 function cut(){if(!now)return;const{ac}=bus();for(const s of now.src)try{s.g.gain.setTargetAtTime(0,ac.currentTime,.025);s.stop(ac.currentTime+.15)}catch{}now=null}
 export function hush(){clearTimeout(timer);clearTimeout(missT);timer=0;wait=[];gen++;cut()}
