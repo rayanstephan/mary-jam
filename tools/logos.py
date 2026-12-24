@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image,ImageFilter
 SIZE=512  # longest side: the centre circle on the best floor is about 450 pixels wide
 # These have dark or team-coloured outer edges, so they get a thin white edge to stay readable on dark and team colours.
-EDGE='BKN BOS CHI CLE GSW HOU MEM MIA MIL NOP OKC ORL PHX POR SAS UTA'.split()
+EDGE='BKN BOS CHI CLE GSW HOU MEM MIA MIL NOP OKC ORL PHX POR SAS UTA ADE CNS PER SEM SYD'.split()
 src,out=pathlib.Path(sys.argv[1]),pathlib.Path(__file__).resolve().parent.parent/'logos'
 def make(f):
     im=Image.open(f).convert('RGBA');im=im.crop(im.getchannel('A').point(lambda v:255*(v>8)).getbbox())
