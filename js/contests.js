@@ -4,7 +4,7 @@ import {COURT} from './rules.js';
 const {HL,HW}=COURT,HX=12.725,RIM=3.05,BR=.12,hyp=Math.hypot,rnd=Math.random,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export const CONTESTS={ft:'Free throws',three:'Three-point contest',duel:'One-on-one turns',dunk:'Dunk contest'};
 export const contestMode=t=>t==='dunk'?'arcade':'real';
-const ROUNDS={ft:5,three:1,duel:4,dunk:3},TIME={easy:75,medium:65,hard:60},DUNK={0:34,3:37,1:41,2:44,4:45};
+const ROUNDS={ft:5,three:1,duel:4,dunk:3},TIME={easy:75,medium:65,hard:60,extreme:60},DUNK={0:34,3:37,1:41,2:44,4:45};
 // The five racks, from one corner to the other: distance from the basket towards half way, and across.
 export const RACKS=[[-.35,-6.95],[5.2,-5.35],[7.5,0],[5.2,5.35],[-.35,6.95]];
 const out=i=>{const[a,b]=RACKS[i],l=hyp(a,b);return[a/l,b/l]};
@@ -53,12 +53,12 @@ export const contests={
     const C=this.ct,dist=hyp(d*HX-q.x,q.z);if(q.act==='dunk'){if(u&&(u.shootUp||u.shootDn)&&C.rel===null&&q.t>q.dur*.4)C.rel=q.t/q.dur;return} // a second tap works as well as letting go
     if(C.t>14)return this.ctJudge(q,20,false);
     if(u){if(u.stealDn)C.fancy=this.tick;if(u.shootDn&&dist<8&&dist>.9)this.ctLaunch(q,d,dist,this.ctKind(u.in.mx||0,u.in.mz||0,d,this.tick-(C.fancy||-999)<70))}
-    else if(dist<(C.gap||=3+rnd()*3.6))this.ctLaunch(q,d,dist,(this.cfg.level==='easy'?[0,3,0,1,2]:[3,1,2,4,0])[rnd()*5|0])},
+    else if(dist<(C.gap||=3+rnd()*3.6))this.ctLaunch(q,d,dist,(this.cfg.level==='easy'?[0,3,0,1,2]:this.cfg.level==='extreme'?[1,2,4,2,4]:[3,1,2,4,0])[rnd()*5|0])},
   ctKind(mx,mz,d,fancy){if(fancy)return Math.abs(mz)>.45?4:2;return Math.abs(mz)>.45?1:mx*d<-.3?2:hyp(mx,mz)<.25?3:0},
   ctLaunch(q,d,dist,k){const C=this.ct;C.gap=0;C.far=dist;q.act='dunk';q.t=0;q.hung=0;q.k=k;q.sx=q.x;q.sz=q.z;q.dur=.62+dist*.1;q.f=Math.atan2(d*HX-q.x,-q.z);this.emit('takeoff',q.id,k)},
   ctDunk(q){ // the ball reaches the rim: in or out, and what the judges make of it
-    const C=this.ct,b=this.b,hx=q.team?-HX:HX,u=!!q.user,l=this.cfg.level,err=u?(C.rel===null?.3:C.rel-.8):(rnd()<{easy:.25,medium:.45,hard:.55}[l]?0:.2),wide={easy:.13,medium:.1,hard:.075}[l]||.1,top=Math.abs(err)<wide,
-      make=top||rnd()>(u?clamp((Math.abs(err)-wide)*2.1,.04,.75):{easy:.3,medium:.2,hard:.12}[l]);
+    const C=this.ct,b=this.b,hx=q.team?-HX:HX,u=!!q.user,l=this.cfg.level,err=u?(C.rel===null?.3:C.rel-.8):(rnd()<{easy:.25,medium:.45,hard:.55,extreme:.8}[l]?0:.2),wide={easy:.13,medium:.1,hard:.075}[l]||.1,top=Math.abs(err)<wide,
+      make=top||rnd()>(u?clamp((Math.abs(err)-wide)*2.1,.04,.75):{easy:.3,medium:.2,hard:.12,extreme:.05}[l]);
     b.shot={by:q.id,team:q.team,pts:0,make,live:false,done:make,kind:'dunk',d:1};b.st='shot';b.t=0;b.x=hx;b.z=0;if(make){b.y=RIM+.05;b.vx=b.vz=0;b.vy=-7}else{b.y=RIM+.2;b.vx=(q.team?1:-1)*(1.5+rnd());b.vz=(rnd()-.5)*3;b.vy=3.5;this.emit('rim')}
     const key=q.id+'.'+q.k,again=C.used[key]||0;C.used[key]=again+1;const pts=make?clamp(Math.round(DUNK[q.k]+clamp((C.far-3)*1.3,0,5)+(top?4:0)+(u&&l==='easy'?4:0)-again*(l==='easy'?2:5)+rnd()*2-1),28,50):20+(rnd()*5|0);if(make)this.emit('dunk',q.id,q.k);C.score=[pts,make]},
   ctJudge(q,pts,make){const C=this.ct;this.s[q.team]+=pts;q.pts+=pts;this.emit('judge',q.id,pts,make?1:2);this.ctEnd(2.4)},
@@ -66,13 +66,13 @@ export const contests={
     this.s[q.team]+=pts;q.pts+=pts;this.ft=null;q.act='';this.b.st='toss';this.b.y=-3;this.b.shot=null;this.xb=[];C.st='end';C.wait=.9;C.t=0;this.ph='ct';this.emit('skipped',q.id,pts)},
   // Where a contest sends a player: [across, along, turbo], or nothing to leave the usual rules in charge.
   ctMove(q,mx,mz,tb){const C=this.ct;if(this.ph==='over')return null;if(this.ph==='ft')return null;if(q.id!==C.by&&q.id!==C.vs)return[0,0,false];if(C.type==='duel')return this.ph==='play'?null:[0,0,false];if(C.st!=='live')return[0,0,false];const d=q.team?-1:1;
-    if(C.type==='three'){if(C.rack>4)return[0,0,false];const[x,z]=rackAt(d,C.rack),dx=x-q.x,dz=z-q.z,l=hyp(dx,dz),k=l<.1?0:Math.min(1,l/.6)/l;if(C.step==='walk'&&l<.5&&l>0){q.x+=dx*.12;q.z+=dz*.12}return C.step==='walk'?[dx*k,dz*k,l>2]:[0,0,false]}
+    if(C.type==='three'){if(C.rack>4)return[0,0,false];const[x,z]=rackAt(d,C.rack),dx=x-q.x,dz=z-q.z,l=hyp(dx,dz),k=l<.1?0:Math.min(1,l/.6,Math.sqrt(l*.65))/l;if(C.step==='walk'&&l<.5&&l>0){q.x+=dx*.12;q.z+=dz*.12}return C.step==='walk'?[dx*k,dz*k,l>3.5]:[0,0,false]} // slowing in time to stop at the rack
     if(C.type==='dunk'){if(q.user)return[mx,mz,tb];const l=hyp(d*HX-q.x,q.z)||1;return[(d*HX-q.x)/l,-q.z/l,true]}return[0,0,false]},
   ctBalls(dt){ // balls still in the air after the next one is picked up
     if(this.ct.type==='duel'&&this.ph==='play'&&this.clock<575&&this.b.st!=='shot'&&!this.foul){this.emit('stopped',-1,this.ct.by);this.ctEnd(1)}
     for(const b of this.xb){b.t+=dt;for(let i=0;i<4;i++){const h=this.bounce(b,dt/4),s=b.shot,hx=this.hoop(s.team);if(h&1)this.emit('rim');if(s.live&&this.through(b,hx)){s.live=false;s.done=true;b.vx*=.4;b.vz*=.4;this.ctScore(s)}if(s.done&&b.y>RIM-.5&&b.y<RIM&&b.vy<-2.4)b.vy=-2.4;if(b.y<BR){b.y=BR;if(b.vy<-.6){this.emit('bounce',-1,Math.min(9,-b.vy|0));b.vy*=-.72;b.vx*=.84;b.vz*=.84}else b.vy=0}}}
     this.xb=this.xb.filter(b=>b.t<2.9)},
   ctScore(s){const q=this.p[s.by];this.s[s.team]+=s.pts;q.pts+=s.pts;this.emit('score',q.id,s.pts)},
-  ctChance(q){if(this.ph==='ft')return{easy:.5,medium:.68}[this.cfg.level]||clamp(q.s[0]/100,.6,.92);return{easy:.42,medium:.55,hard:.72}[this.cfg.level]||.5},
+  ctChance(q){if(this.ph==='ft')return{easy:.5,medium:.68,extreme:.95}[this.cfg.level]||clamp(q.s[0]/100,.6,.92);return{easy:.42,medium:.55,hard:.72,extreme:.85}[this.cfg.level]||.5},
   ctSnap(){const C=this.ct;return{y:C.type,by:C.by,g:C.gone?1:0,r:1+(C.k/C.order.length|0),n:C.rounds,a:C.rack,l:C.ball,st:C.st,x:this.xb.map(b=>[+b.x.toFixed(2),+b.y.toFixed(2),+b.z.toFixed(2),b.shot.pts===2?1:0])}}
 };

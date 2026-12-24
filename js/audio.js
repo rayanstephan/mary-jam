@@ -33,6 +33,9 @@ export async function roar(power,gain=1){if(!on())return;const c0=cheerNow;if(c0
   for(const[k,pan,rate,at,v]of parts){const s=ac.createBufferSource(),a=ac.createGain();s.buffer=fanBufs[k];s.playbackRate.value=rate*(.98+Math.random()*.04);a.gain.value=v*.5;s.connect(a);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;a.connect(p).connect(g)}else a.connect(g);s.start(ac.currentTime+at);all.push(s)}
   my.g=g;my.s={stop:t=>all.forEach(s=>s.stop(t))}}
 export function chant(){if(!on()||cheerNow&&ac.currentTime-cheerNow.t<5)return false;fan('beat',.1,.5);return true}
+// The crowd joining in with a team's song: one clap all together, or a soft cheer that leaves the real cheers alone.
+export async function along(kind,gain,at=0){if(!on())return;const t0=ac.currentTime+at,c=await loadCrowd();if(!c)return;const ks=Object.keys(c).filter(k=>k.replace(/\d$/,'')===kind);if(!ks.length)return;const k=ks[Math.random()*ks.length|0];try{fanBufs[k]||=await decode(c[k])}catch{return}
+  if(!on()||ac.currentTime>t0+.06&&kind==='hit')return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=fanBufs[k];s.playbackRate.value=.97+Math.random()*.06;g.gain.value=gain;s.connect(g).connect(out);s.start(Math.max(ac.currentTime,t0))}
 export function calm(){if(ac)fadeFans(.15);cheerNow=null}
 export const context=()=>ac;
 export function level(v){if(ac)crowd.gain.setTargetAtTime(opt.sound?v:0,ac.currentTime,.35)}
