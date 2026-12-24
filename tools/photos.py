@@ -42,8 +42,19 @@ OVERRIDE={ # name or team id: 'Article title', 'File:Name on Commons.jpg' or Non
 'LAL':'File:Lakers vs Trail Blazers.jpg',
 'MIA':'File:Ftxarena.jpg',
 'SAS':'File:Los Angeles Lakers vs. San Antonio Spurs.jpg',
+# Australia's NBL. Adelaide, Brisbane and Illawarra may show the building.
+'Jordan Hunter':'Jordan Hunter (basketball, born 1997)','Jaylin Williams':'Jaylin Williams (basketball, born 2000)',
+'SYD':'File:2026 NBL Championship Series Game 5 second half.jpg',
+'BNE':'File:Brisbane Entertainment Centre 3 (387862797).jpg',
+'CNS':'File:Cairns Convention Centre interior, with floor seating.jpg',
+'MEL':'File:Melbourne United vs. Sydney Kings.jpg',
+'NZB':'File:Vector court.jpg',
+'PER':'File:Perth Wildcats vs Brisbane Bullets.jpg',
+'SEM':'File:State Basketball Centre during an NBL Pre-Season Game between the South East Melbourne Phoenix and Melbourne United - 31 August 2024.jpg',
+'TAS':'File:Mystatebankarena300422.jpg',
 }
-ARENA=dict(GSW='Chase Center',ATL='State Farm Arena',BOS='TD Garden',BKN='Barclays Center',CHA='Spectrum Center (arena)',CHI='United Center',CLE='Rocket Arena',DAL='American Airlines Center',DEN='Ball Arena',DET='Little Caesars Arena',HOU='Toyota Center',IND='Gainbridge Fieldhouse',LAC='Intuit Dome',LAL='Crypto.com Arena',MEM='FedExForum',MIA='Kaseya Center',MIL='Fiserv Forum',MIN='Target Center',NOP='Smoothie King Center',NYK='Madison Square Garden',OKC='Paycom Center',ORL='Kia Center',PHI='Xfinity Mobile Arena',PHX='Mortgage Matchup Center',POR='Moda Center',SAC='Golden 1 Center',SAS='Frost Bank Center',TOR='Scotiabank Arena',UTA='Delta Center',WAS='Capital One Arena')
+ARENA=dict(GSW='Chase Center',ATL='State Farm Arena',BOS='TD Garden',BKN='Barclays Center',CHA='Spectrum Center (arena)',CHI='United Center',CLE='Rocket Arena',DAL='American Airlines Center',DEN='Ball Arena',DET='Little Caesars Arena',HOU='Toyota Center',IND='Gainbridge Fieldhouse',LAC='Intuit Dome',LAL='Crypto.com Arena',MEM='FedExForum',MIA='Kaseya Center',MIL='Fiserv Forum',MIN='Target Center',NOP='Smoothie King Center',NYK='Madison Square Garden',OKC='Paycom Center',ORL='Kia Center',PHI='Xfinity Mobile Arena',PHX='Mortgage Matchup Center',POR='Moda Center',SAC='Golden 1 Center',SAS='Frost Bank Center',TOR='Scotiabank Arena',UTA='Delta Center',WAS='Capital One Arena',
+SYD='Sydney SuperDome',ADE='Adelaide Entertainment Centre',BNE='Brisbane Entertainment Centre',CNS='Cairns Convention Centre',ILL='Wollongong Entertainment Centre',MEL='John Cain Arena',NZB='Spark Arena',PER='Perth Arena',SEM='State Basketball Centre',TAS='Derwent Entertainment Centre')
 # Where the face finder gets it wrong: middle of the face across and down, and side of the square, as shares of the picture's width, height and height
 CROP={
 'Aaron Gordon':(.61,.48,.32),'Aaron Nesmith':(.35,.28,.34),'Amen Thompson':(.5,.2,.3),'Bam Adebayo':(.47,.21,.38),'Brandon Ingram':(.47,.24,.33),'Caleb Martin':(.5,.28,.5),
@@ -52,6 +63,8 @@ CROP={
 'James Harden':(.51,.27,.5),'Jonathan Kuminga':(.5,.42,.36),'Julius Randle':(.46,.53,.36),'Matas Buzelis':(.55,.28,.45),'Max Strus':(.5,.17,.36),'Myles Turner':(.52,.21,.3),
 'Darryn Peterson':(.54,.16,.34),'Jusuf Nurkić':(.52,.22,.42),'Kawhi Leonard':(.45,.2,.42),'Keyonte George':(.52,.2,.42),'Stephon Castle':(.46,.3,.5),'Trae Young':(.48,.17,.32),
 'OG Anunoby':(.5,.17,.36),'Onyeka Okongwu':(.43,.15,.4),'Pelle Larsson':(.45,.15,.3),'Tyler Herro':(.47,.18,.42),'VJ Edgecombe':(.49,.12,.25),'Walker Kessler':(.66,.38,.32),'Zion Williamson':(.5,.16,.34),
+'Bryce Cotton':(.48,.2,.34),'Zylan Cheatham':(.76,.1,.24),'John Jenkins':(.53,.2,.5),'Keanu Pinder':(.68,.2,.4),'Raul Neto':(.45,.1,.2),'Chris Goulding':(.55,.45,1),'Joe Ingles':(.53,.15,.28),
+'Charles Bediako':(.65,.52,.34),'Kristian Doolittle':(.58,.23,.28),'Yannis Morin':(.51,.2,.5),'Elijah Pepper':(.52,.33,.5),'Tyler Harvey':(.43,.16,.3),
 }
 FREE=re.compile(r'^(cc0|cc[ -]by(-sa)?[ -]|public domain|pd|attribution|no restrictions)',re.I)
 
@@ -66,7 +79,7 @@ def get(url,tries=9): # Wikimedia allows only a few requests a minute, and says 
             time.sleep(1.5);return d
         except urllib.error.HTTPError as e:
             if e.code not in(429,500,502,503) or i==tries-1:raise
-            time.sleep((int(e.headers.get('Retry-After') or 0) or 5*2**i)+2)
+            w=(int(e.headers.get('Retry-After') or 0) or min(60,5*2**i))+2;print('waiting',w,'s for Wikimedia',flush=True);time.sleep(w)
 def api(base,titles,**q): # 50 titles in one request; gives {title asked for: page}
     out={};titles=list(dict.fromkeys(titles))
     for i in range(0,len(titles),50):
@@ -131,7 +144,7 @@ def main():
     if CACHE:CACHE.mkdir(parents=True,exist_ok=True)
     src=(R/'js/teams.js').read_text();ids=re.findall(r"^T\('(\w+)'",src,re.M)
     names=[n for _,n,_ in re.findall(r"\[(['\"])(.+?)\1,(\d+),[\d.]+,\[",src)]
-    assert len(ids)==30 and len(names)==150 and len(set(names))==150,(len(ids),len(names))
+    assert len(ids)==40 and len(names)==200 and len(set(names))==200,(len(ids),len(names))
     js=R/'js/photos.js';old=[json.loads(x) for x in re.findall(r'^export const \w+=(\{.*?\});$',js.read_text(),re.M|re.S)]
     out=[{k:v for k,v in old[0].items() if k in names},{k:v for k,v in old[1].items() if k in ids}];only=a.only and set(a.only.split(','))
     (R/'photos').mkdir(exist_ok=True);missing=[];check=[]
@@ -159,5 +172,5 @@ def main():
                 c=l[n:n+50];sh=Image.new('RGB',(cols*cw,-(-len(c)//cols)*(ch+18)),'white');dr=ImageDraw.Draw(sh)
                 for i,k in enumerate(c):x,y=i%cols*cw,i//cols*(ch+18);sh.paste(Image.open(R/'photos'/o[k][0]).resize((cw,ch)),(x,y));dr.text((x+3,y+ch+3),slug(k),fill='black')
                 sh.save(S/f'{part}{n//50+1}.jpg',quality=88)
-    print(f'\n{len(out[0])} of 150 players, {len(out[1])} of 30 teams');[print('MISSING',*m) for m in missing]
+    print(f'\n{len(out[0])} of {len(names)} players, {len(out[1])} of {len(ids)} teams');[print('MISSING',*m) for m in missing]
 if __name__=='__main__':main()
