@@ -227,7 +227,7 @@ export class Sim{
   }
   score(s,hx){const b=this.b,q=this.p[s.by];s.live=false;s.done=true;b.vx*=.4;b.vz*=.4;this.s[s.team]+=s.pts;q.pts+=s.pts;if(this.ph==='ft'){this.emit('score',q.id,s.pts);return}
     this.p.forEach(o=>{if(o.team!==s.team&&o.fire){o.fire=false;o.hot=0;this.emit('cool',o.id)}if(o.team===s.team&&o!==q&&!o.fire)o.hot=0});
-    q.hot++;this.emit('score',q.id,s.pts);if(this.arc&&q.hot===3&&!q.fire){q.fire=true;this.emit('fire',q.id)}if(q.fire&&q.hot>=8){q.fire=false;q.hot=0}
+    q.hot++;this.emit('score',q.id,s.pts);if(this.arc&&!this.ct&&q.hot===2&&!q.fire)this.emit('heat',q.id);if(this.arc&&!this.ct&&q.hot===3&&!q.fire){q.fire=true;this.emit('fire',q.id)}if(q.fire&&q.hot>=8){q.fire=false;q.hot=0}
     if(this.ct&&this.ct.type!=='duel')return;
     this.pos=s.team;if(q.act!=='dunk'&&q.t>.9){q.act='cheer';q.t=0}this.ph='score';this.pt=s.kind==='dunk'?1.7:1.25;this.inbounder(1-s.team);if(this.clock<=.05)this.clock=.001;if(this.foul&&this.foul.on===s.by){this.emit('and1',s.by);this.award(1)}}
   // Bodies are solid: the overlap is shared by weight, and running into someone costs speed for both.
