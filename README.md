@@ -8,6 +8,7 @@ It is a fan-made game for family fun. It is not commercial, and it is not connec
 - `js/logos.js` draws a logo for each team. They are original designs, not the official ones. To use a picture instead, put it in `logos/` and name it in `PICTURES` in `js/teams.js`.
 - Music: put a song in `assets/music/` and name it in `THEME` at the top of `js/music.js`. Players can also choose their own in Options.
 - `js/photos.js` lists the photos on the team and player screens, with their photographers. `tools/photos.py` fetches them from Wikipedia and Wikimedia Commons and writes that file; the credits show in the game under Options.
+- `js/boom.js` draws the explosion when a team scores in Arcade mode. `blast` in `js/main.js` sets how big it is, and `roar` in `js/audio.js` is the crowd.
 - There is no build step: serve the folder with any web server.
 
 ## Credits
