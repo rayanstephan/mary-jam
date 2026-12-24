@@ -65,3 +65,7 @@ html.zoomed,html.zoomed *{touch-action:auto!important}
 @media(max-height:460px) and (min-width:621px){.modes{gap:8px}.modes button{padding:9px 11px}.modes b{font-size:21px}.modes span{font-size:13.5px;line-height:1.25}}
 @media(max-height:460px){#guide>div{padding:6px 12px 4px;min-height:88px}#guide b{font-size:20px}#guide p{font-size:15px}.prac #prbar{height:40px;gap:12px;padding:0 12px}#prbar b{font-size:21px}}
 @media(max-height:460px){#paused{gap:7px;padding:8px}#paused h2{font-size:36px}#paused .big{min-height:46px;font-size:21px}#paused button:not(.big){min-height:42px}}
+
+/* Invite button beside the game code */
+#invite{margin-left:auto;background:var(--gold);color:#10131c;font-weight:700}
+@media(max-width:460px){#lobby header{flex-wrap:wrap;gap:8px 14px}#invite{margin:0;width:100%}}

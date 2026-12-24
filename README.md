@@ -11,6 +11,7 @@ It is a fan-made game for family fun. It is not commercial, and it is not connec
 - `js/photos.js` lists the photos on the team and player screens, with their photographers. `tools/photos.py` fetches them from Wikipedia and Wikimedia Commons and writes that file; the credits show in the game under Options.
 - `js/rules.js` and `js/fouls.js` hold the rules and fouls, `js/contests.js` the four contests, `js/practice.js` the practice mode and its list of moves, `js/replay.js` and `js/fly.js` the replays and free camera (Pause offers both; online, pausing stops the game for everyone), `js/dressing.js` the scoreboard, roof, benches and camera flashes.
 - `js/boom.js` draws the explosion when a team scores in Arcade mode. `showScorer` in `js/main.js` adds the scorer's name and the team logo. `blast` in `js/main.js` sets how big it is, and `roar` in `js/audio.js` is the crowd.
+- `js/share.js` is the Share with friends button and the Invite friends button. An invite link ends in `?game=CODE` and opens the join screen with the code filled in. `assets/share.jpg` is the picture shown beside the link in a message.
 - There is no build step: serve the folder with any web server.
 
 ## Credits
