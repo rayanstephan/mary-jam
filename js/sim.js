@@ -52,7 +52,7 @@ export class Sim{
   // ---- Fouls on a shot (Realistic only). The other kinds are in fouls.js.
   fouled(q,s,p){ // did defender q foul shooter s? The shot plays out first: if it goes in, it counts and there is one free throw.
     if(this.arc||this.foul||this.ph!=='play'||s.act==='')return false;
-    if(rnd()>=p*(q.user?.45:1)*(s.user?1.3:1)*this.pace())return false;
+    if(rnd()>=p*(q.user?.45:1)*(s.user?1.3:1)*this.pace()*this.rough(q))return false;
     const sh=this.b.st==='shot'?this.b.shot:null;this.foul={on:s.id,by:q.id,n:sh?sh.pts:s.act==='shoot'&&this.is3(s)?3:2,t:this.tick};this.foul.n+=this.called(q,s,0);return true}
   settle(){const f=this.foul,b=this.b,q=this.p[f.on],s=b.shot;
     const on=b.st==='held'?b.h===f.on&&SHOOTING.includes(q.act):b.st==='shot'&&s.by===f.on&&s.live&&!(b.vy<0&&b.y<RIM-.4);
