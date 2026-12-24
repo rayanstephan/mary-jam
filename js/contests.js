@@ -66,7 +66,7 @@ export const contests={
     this.s[q.team]+=pts;q.pts+=pts;this.ft=null;q.act='';this.b.st='toss';this.b.y=-3;this.b.shot=null;this.xb=[];C.st='end';C.wait=.9;C.t=0;this.ph='ct';this.emit('skipped',q.id,pts)},
   // Where a contest sends a player: [across, along, turbo], or nothing to leave the usual rules in charge.
   ctMove(q,mx,mz,tb){const C=this.ct;if(this.ph==='over')return null;if(this.ph==='ft')return null;if(q.id!==C.by&&q.id!==C.vs)return[0,0,false];if(C.type==='duel')return this.ph==='play'?null:[0,0,false];if(C.st!=='live')return[0,0,false];const d=q.team?-1:1;
-    if(C.type==='three'){if(C.rack>4)return[0,0,false];const[x,z]=rackAt(d,C.rack),dx=x-q.x,dz=z-q.z,l=hyp(dx,dz),k=l<.1?0:Math.min(1,l/.6)/l;if(C.step==='walk'&&l<.5&&l>0){q.x+=dx*.12;q.z+=dz*.12}return C.step==='walk'?[dx*k,dz*k,l>2]:[0,0,false]}
+    if(C.type==='three'){if(C.rack>4)return[0,0,false];const[x,z]=rackAt(d,C.rack),dx=x-q.x,dz=z-q.z,l=hyp(dx,dz),k=l<.1?0:Math.min(1,l/.6,Math.sqrt(l*.65))/l;if(C.step==='walk'&&l<.5&&l>0){q.x+=dx*.12;q.z+=dz*.12}return C.step==='walk'?[dx*k,dz*k,l>3.5]:[0,0,false]} // slowing in time to stop at the rack
     if(C.type==='dunk'){if(q.user)return[mx,mz,tb];const l=hyp(d*HX-q.x,q.z)||1;return[(d*HX-q.x)/l,-q.z/l,true]}return[0,0,false]},
   ctBalls(dt){ // balls still in the air after the next one is picked up
     if(this.ct.type==='duel'&&this.ph==='play'&&this.clock<575&&this.b.st!=='shot'&&!this.foul){this.emit('stopped',-1,this.ct.by);this.ctEnd(1)}

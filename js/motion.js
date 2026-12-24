@@ -5,7 +5,7 @@ const DT=1/30,FUT=[6,12,18],NF=28;
 let M=null; // {n,w,A,bones,clips,feat[2],cost arrays}
 const hyp=Math.hypot,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 // Weights: feet positions, feet velocities, body velocity, where the body will be, which way it will face.
-const W=[1.3,1,1.3,1.3,1,1.3, .16,.16,.16,.16, .3,.3];for(const k of[.9,.75,.6])W.push(k,k);for(const k of[.55,.55,.5])W.push(k,k);while(W.length<NF)W.push(0);
+const W=[1.3,1,1.3,1.3,1,1.3, .16,.16,.16,.16, .6,.6];for(const k of[.9,.75,.6])W.push(k,k);for(const k of[.55,.55,.5])W.push(k,k);while(W.length<NF)W.push(0);
 const qmul=(o,a,ax,ay,az,aw,bx,by,bz,bw)=>{o[a]=aw*bx+ax*bw+ay*bz-az*by;o[a+1]=aw*by-ax*bz+ay*bw+az*bx;o[a+2]=aw*bz+ax*by-ay*bx+az*bw;o[a+3]=aw*bw-ax*bx-ay*by-az*bz};
 const rot=(q,i,v)=>{const x=q[i],y=q[i+1],z=q[i+2],w=q[i+3],tx=2*(y*v[2]-z*v[1]),ty=2*(z*v[0]-x*v[2]),tz=2*(x*v[1]-y*v[0]);return[v[0]+w*tx+y*tz-z*ty,v[1]+w*ty+z*tx-x*tz,v[2]+w*tz+x*ty-y*tx]};
 export function init(meta,buf,bones,rest){
@@ -45,7 +45,7 @@ export class Mover{
       let th=clamp(this.yr*.22*(1-Math.exp(-t/.22)),-1.6,1.6);const fx=v[0]+a[0]*e,fz=v[1]+a[1]*e;if(!this.square&&run>1.2&&hyp(fx,fz)>1)th=clamp(Math.atan2(fx,fz),-1.6,1.6);q[18+i*2]=Math.sin(th);q[19+i*2]=Math.cos(th)}}
   search(mode,hand){
     const q=Qy,X=M.X,cur=this.f|0,g=cur*NF,n=M.n;for(let e=0;e<10;e++)q[e]=this.fresh?0:X[this.m][g+e];
-    const pen=mode==='b'?[3.4,0,2.5,99]:mode==='d'?[2.6,3,0,99]:[0,1.6,2.2,99],sp=hyp(q[10],q[11]);if(mode==='b'&&sp>5.2)pen[0]=.5;if(mode==='d'&&sp>5)pen[0]=0;
+    const pen=mode==='b'?[3.4,0,2.5,99]:mode==='d'?[2.6,3,0,99]:[0,1.6,2.2,99],sp=hyp(q[10],q[11]);if(mode==='b'&&sp>5.2)pen[0]=.5;if(mode==='d'){const fw=q[11]/(sp+.01);if(sp>3.3)pen[0]=0;else if(sp>.9&&fw>.7)pen[0]=sp>1.6?.3:.9} // a defender going forwards walks or runs like anyone else
     const here=M.of[cur],{Z:ZZ,of,left,kind,hand:hd}=M;for(let e=0;e<24;e++){const j=(e+12)%24;Qw[e]=q[j]*W[j]}if(this.fresh){Qw[12]=q[10]*W[10];Qw[13]=q[11]*W[11]}
     let best=1e9,bf=cur,bm=this.m;const look=(m,from,to,by)=>{const Z=ZZ[m],pose=this.fresh?0:12;for(let f=from;f<to;f+=by){if(left[f]<7)continue;const kd=kind[f];let c=pen[kd];if(kd===1&&mode==='b'&&hd[f]*(m?-1:1)!==hand)c+=.7;if(c>=best||m===this.m&&of[f]===here&&Math.abs(f-cur)<20&&!this.fresh)continue;const a=f*24;
         for(let e=0;e<12;e+=2){const x=Z[a+e]-Qw[e],y=Z[a+e+1]-Qw[e+1];c+=x*x+y*y}if(c>=best)continue;
@@ -58,7 +58,7 @@ export class Mover{
   // Moves on by dt and writes the pose. mode: f without the ball, b dribbling, d defending. Sets .jumped when the clip changed.
   step(mode,hand,dt,o){
     this.wait-=dt;const f0=this.f|0;if(mode!==this.mode||this.fresh||this.wait<=0||M.left[f0]<2){this.mode=mode;this.wait=.13;this.search(mode,hand)}
-    const f=this.f|0,X=M.X[this.m],cs=hyp(X[f*NF+10],X[f*NF+11]),v=hyp(Qy[10],Qy[11]);this.rate=cs>.8&&v>.5?clamp(v/cs,.75,1.45):1;
+    const f=this.f|0,X=M.X[this.m],cs=hyp(X[f*NF+10],X[f*NF+11]),v=hyp(Qy[10],Qy[11]);this.rate=cs>.8&&v>.5?clamp(v/cs,.8,1.28):1; // never played so fast or slow that it looks like a film run at the wrong speed
     this.read(o);const nx=this.f+dt/DT*this.rate,end=(this.f|0)+M.left[this.f|0];this.f=Math.min(nx,end)}
   read(o){const f=this.f|0,k=this.f-f,g=M.left[f]?f+1:f;pose(f,this.m,o);if(k>0&&g!==f){pose(g,this.m,p1);const T=M.NB*4;for(let j=0;j<T;j+=4){const s=o[j]*p1[j]+o[j+1]*p1[j+1]+o[j+2]*p1[j+2]+o[j+3]*p1[j+3]<0?-k:k;let l=0;for(let e=0;e<4;e++){o[j+e]=o[j+e]*(1-k)+p1[j+e]*s;l+=o[j+e]**2}l=1/Math.sqrt(l);for(let e=0;e<4;e++)o[j+e]*=l}for(let e=0;e<3;e++)o[T+e]+=(p1[T+e]-o[T+e])*k}
     this.down=contact(f,this.m)}

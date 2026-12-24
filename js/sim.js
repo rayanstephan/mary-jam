@@ -7,7 +7,7 @@ export const SHOT_T=.56,LAY_T=.66;const SHOOTING=['shoot','layup','dunk'];
 const LEVEL={easy:{spd:.86,def:.55,shot:.72,aid:1.35,think:.42},medium:{spd:.95,def:.8,shot:.9,aid:1.12,think:.3},hard:{spd:1.02,def:1,shot:1.05,aid:1,think:.2}};
 const SPOTS={1:[[7,0]],2:[[7.6,2.5],[4,-4.6]],3:[[7.9,0],[4.8,5.6],[4,-5]],5:[[8,.3],[5,6],[5.2,-5.9],[.7,-6.6],[1.6,2.6]]};
 // How players move: top speed, sprint multiplier, push-off, braking and sideways grip (all in metres and seconds).
-const MOVE={real:{top:4.9,sprint:1.5,push:17,brake:19,grip:27},arcade:{top:6.1,sprint:1.45,push:27,brake:30,grip:42}};
+const MOVE={real:{top:4.4,sprint:1.45,push:8.5,brake:10.5,grip:11,turn:8,max:11},arcade:{top:5.6,sprint:1.4,push:12.5,brake:14.5,grip:15.5,turn:9.5,max:15.5}};
 export const DRIBBLE={cross:.3,back:.32,step:.34,spin:.6};export const isMove=a=>a in DRIBBLE; // dribble moves and how long they last
 const right=q=>[-Math.cos(q.f),Math.sin(q.f)],mass=q=>1+(q.h-1.9)*1.1;
 export class Sim{
@@ -52,7 +52,7 @@ export class Sim{
   // ---- Fouls on a shot (Realistic only). The other kinds are in fouls.js.
   fouled(q,s,p){ // did defender q foul shooter s? The shot plays out first: if it goes in, it counts and there is one free throw.
     if(this.arc||this.foul||this.ph!=='play'||s.act==='')return false;
-    if(rnd()>=p*(q.user?.45:1)*(s.user?1.3:1)*this.pace())return false;
+    if(rnd()>=p*(q.user?.45:1)*(s.user?1.3:1)*this.pace()*this.rough(q))return false;
     const sh=this.b.st==='shot'?this.b.shot:null;this.foul={on:s.id,by:q.id,n:sh?sh.pts:s.act==='shoot'&&this.is3(s)?3:2,t:this.tick};this.foul.n+=this.called(q,s,0);return true}
   settle(){const f=this.foul,b=this.b,q=this.p[f.on],s=b.shot;
     const on=b.st==='held'?b.h===f.on&&SHOOTING.includes(q.act):b.st==='shot'&&s.by===f.on&&s.live&&!(b.vy<0&&b.y<RIM-.4);
@@ -78,7 +78,7 @@ export class Sim{
     let sx=0,sz=0,sb=false;if(u){const i=u.in||{};mx=+i.mx||0;mz=+i.mz||0;tb=!!i.turbo;const l=hyp(mx,mz);if(l>1){mx/=l;mz/=l}q.idle=l<.12?q.idle+dt:0;sx=mx;sz=mz;sb=tb;
       if(live&&!(this.ct&&q.id!==this.ct.by&&q.id!==this.ct.vs))this.command(q,u,has);
       if(q.idle>.5&&!has&&!this.pr&&this.lv.aid>1.05){const a=this.brain(q,dt,has,true);mx=a[0];mz=a[1];tb=false}}
-    else{const a=this.brain(q,dt,has,false);[mx,mz,tb]=a}
+    else{const a=this.brain(q,dt,has,false),A=q.ai,k=1-Math.exp(-dt*(this.arc?12:10));A.mx=(A.mx||0)+(a[0]-(A.mx||0))*k;A.mz=(A.mz||0)+(a[1]-(A.mz||0))*k;mx=hyp(A.mx,A.mz)<.03?0:A.mx;mz=hyp(A.mx,A.mz)<.03?0:A.mz;tb=a[2]}
     if(this.ph==='ft'){const[x,z]=this.lane(q),dx=x-q.x,dz=z-q.z,d=hyp(dx,dz),k=d<.08?0:Math.min(1,d/.7)/d;mx=dx*k;mz=dz*k;tb=d>3;if(!d||this.ft.t>1.4&&this.ft.st===0&&d<1.5){q.x+=dx*dt*5;q.z+=dz*dt*5}}else if(this.thr&&this.thr.by===q.id){const dx=this.thr.x-q.x,dz=this.thr.z-q.z,d=hyp(dx,dz),k=d<.1?0:Math.min(1,d/.7)/d;mx=dx*k;mz=dz*k;tb=d>4}else if(!live&&this.ph!=='score'&&this.ph!=='dead'&&this.ph!=='inb'||this.tip){mx=mz=0}
     if(this.ct){const a=this.ctMove(q,sx,sz,sb);if(a)[mx,mz,tb]=a}
     if(q.nod&&has&&live){const k=this.R>2?.45:0;mx*=k;mz*=k;tb=false}
@@ -90,17 +90,19 @@ export class Sim{
     const v=hyp(q.vx,q.vz);let want=q.f;
     if(this.thr&&this.thr.by===q.id&&v<1.5){const o=this.p[this.thr.rc];want=Math.atan2(o.x-q.x,o.z-q.z)}else if(this.pos!==q.team&&(b.st==='held')&&!q.tb){const h=this.p[b.h];want=Math.atan2(h.x-q.x,h.z-q.z)}
     else if(v>.6)want=Math.atan2(q.vx,q.vz);else if(has||this.pos===q.team){const o=has?{x:this.hoop(q.team),z:0}:b;want=Math.atan2(o.x-q.x,o.z-q.z)}
-    q.f=turn(q.f,want,dt*11);
+    {let d=(want-q.f)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;const M=MOVE[this.arc?'arcade':'real'];q.f=turn(q.f,want,dt*Math.min(M.turn/(1+v*.1),.8+Math.abs(d)*9))}
   }
   // Weight and momentum: quick first step, tapering to top speed; braking, cutting and reversing all take grip.
   stride(q,mx,mz,tb,has,u,dt){
     const M=MOVE[this.arc?'arcade':'real'],b=this.b;let sp=M.top*(tb?M.sprint:1)*(has?.94:1)*(u?1:this.lv.spd)*(1+(2-q.h)*.12)*(q.bst>0?1.1:1);
     if(q.act==='pass'||q.act==='steal')sp*=.45;if(q.act==='cheer')sp*=.3;
     if(!tb&&this.pos!==q.team&&b.st==='held'){const f=mx*Math.sin(q.f)+mz*Math.cos(q.f),l=hyp(mx,mz);if(l>.2&&f/l<.4)sp*=.9} // sliding or backing up on defence
-    const wx=mx*sp,wz=mz*sp,v=hyp(q.vx,q.vz),push=M.push*(q.bst>0?1.5:1);
+    const hu=u?1.2:1,wx=mx*sp,wz=mz*sp,v=hyp(q.vx,q.vz),push=M.push*hu*(q.bst>0?1.5:1),brake=M.brake*hu,grip=M.grip*hu;
+    const ovx=q.vx,ovz=q.vz;
     if(v<1.4){const ax=wx-q.vx,az=wz-q.vz,l=hyp(ax,az),k=l>push*1.35*dt?push*1.35*dt/l:1;q.vx+=ax*k;q.vz+=az*k}
-    else{const ux=q.vx/v,uz=q.vz/v,al=wx*ux+wz*uz,lx=wx-al*ux,lz=wz-al*uz,ll=hyp(lx,lz),gain=push*clamp(1.45-v/(sp+.01),.25,1),da=al>v?Math.min(al-v,gain*dt):Math.max(al-v,-M.brake*(al<0?1.35:1)*dt),k=ll>M.grip*dt?M.grip*dt/ll:1;
+    else{const ux=q.vx/v,uz=q.vz/v,al=wx*ux+wz*uz,lx=wx-al*ux,lz=wz-al*uz,ll=hyp(lx,lz),gain=push*clamp(1.45-v/(sp+.01),.25,1),da=al>v?Math.min(al-v,gain*dt):Math.max(al-v,-brake*(al<0?1.35:1)*dt),k=ll>grip*dt?grip*dt/ll:1;
       q.vx+=ux*da+lx*k;q.vz+=uz*da+lz*k}
+    {const ex=q.vx-ovx,ez=q.vz-ovz,el=hyp(ex,ez),cap=M.max*hu*(q.bst>0?1.5:1)*dt;if(el>cap){q.vx=ovx+ex*cap/el;q.vz=ovz+ez*cap/el}} // braking and cutting at once still can't beat what legs can do
     q.x+=q.vx*dt;q.z+=q.vz*dt}
   // Dribble moves. The stick picks the move: sideways crosses over, forward into a defender spins, back steps back.
   dribble(q,mx,mz){
@@ -108,7 +110,8 @@ export class Sim{
     let side=-q.hd;if(l>.3&&Math.abs(sd)>.35*l)side=Math.sign(sd);else if(o&&d<2.2){const os=(o.x-q.x)*rx+(o.z-q.z)*rz;if(Math.abs(os)>.25)side=-Math.sign(os)}
     const away=l>.3&&(mx*hx-mz*q.z)/hl<-.55*l&&hl<10,into=o&&d<1.5&&l>.3&&(mx*(o.x-q.x)+mz*(o.z-q.z))/(l*d||1)>.6;
     q.act=away?'step':into?'spin':v>4.2?'back':'cross';q.t=0;q.k=0;q.cd=.5;
-    const pace=this.arc?6.4:5.2;if(away){q.mvx=-hx/hl*pace;q.mvz=q.z/hl*pace;side=-q.hd}else{const f=l>.3?Math.max(v*.7,2.6):v*.5,s=q.act==='spin'?pace*.75:pace;q.mvx=rx*side*s+fx*f;q.mvz=rz*side*s+fz*f}
+    const pace=this.arc?4.7:3.9; // one hard push off the outside foot, not a teleport
+    if(away){q.mvx=-hx/hl*pace;q.mvz=q.z/hl*pace;side=-q.hd}else{const f=l>.3?Math.max(v*.7,2.6):v*.5,s=q.act==='spin'?pace*.75:pace;q.mvx=rx*side*s+fx*f;q.mvz=rz*side*s+fz*f}
     q.side=side;q.combo=q.t0&&this.tick-q.t0<110?q.combo+1:0;q.t0=this.tick;this.emit('move',q.id);
     if(o&&d<2.4&&!o.act){const wrong=o.vx*rx*side+o.vz*rz*side<-.6,p=(q.user?.34*this.lv.aid:.2*this.lv.shot)*(wrong?1.7:1)*(1.35-o.s[2]*.006)*(1-Math.min(.75,q.combo*.3)),r=rnd();
       if(r<p*.22){o.act='fall';o.t=0;o.vx=-rx*side*2;o.vz=-rz*side*2;this.emit('ankle',q.id,o.id)}else if(r<p){o.act='stun';o.t=0;o.vx=-rx*side*2.6;o.vz=-rz*side*2.6}else o.frz=o.user?0:.12+rnd()*.14}}
@@ -182,7 +185,7 @@ export class Sim{
         else if(!q.hung){q.hung=1;if(has&&this.ct&&this.ct.type==='dunk')this.ctDunk(q);else if(has){b.st='shot';b.shot={by:q.id,team:q.team,pts:this.is3({x:q.sx,z:q.sz,team:q.team})?3:2,make:true,live:true,kind:'dunk',d:1};b.x=hx;b.z=0;b.y=RIM+.05;b.vx=b.vz=0;b.vy=-7;b.t=0;this.emit(q.oop?'oop':'dunk',q.id,q.k);q.oop=0}q.x=ex;q.z=ez;q.y=yE;q.vy=0}
         else if(q.t>q.dur+(this.arc?.55:.3)){q.vy-=G*dt;q.y+=q.vy*dt;if(q.y<=0){q.y=0;q.act='';q.hung=0;q.vx=q.vz=0;if(this.ct&&this.ct.score){const c=this.ct.score;this.ct.score=null;this.ctJudge(q,...c)}}}return true}
       case'jump':if(q.y>0){q.vy-=G*dt;q.y=Math.max(0,q.y+q.vy*dt)}q.x+=q.vx*dt;q.z+=q.vz*dt;q.vx*=.97;q.vz*=.97;if(q.t>.12&&q.t<.6)this.contest(q);if(q.t>.95&&q.y<=0){q.act='';q.gt=0}return true;
-      case'cross':case'back':case'step':case'spin':{const D=DRIBBLE[q.act];if(!has){q.act='';return false}const k=1-Math.exp(-dt*(this.arc?26:19));q.vx+=(q.mvx-q.vx)*k;q.vz+=(q.mvz-q.vz)*k;q.x=clamp(q.x+q.vx*dt,-HL+.35,HL-.35);q.z=clamp(q.z+q.vz*dt,-HW+.35,HW-.35);if(q.t>D*.35)q.hd=q.side;if(q.t>=D){q.bst=.45;q.act=''}return true}
+      case'cross':case'back':case'step':case'spin':{const D=DRIBBLE[q.act];if(!has){q.act='';return false}const k=1-Math.exp(-dt*(this.arc?10:7.5));q.vx+=(q.mvx-q.vx)*k;q.vz+=(q.mvz-q.vz)*k;q.x=clamp(q.x+q.vx*dt,-HL+.35,HL-.35);q.z=clamp(q.z+q.vz*dt,-HW+.35,HW-.35);if(q.t>D*.35)q.hd=q.side;if(q.t>=D){q.bst=.45;q.act=''}return true}
       case'stun':q.vx*=.93;q.vz*=.93;q.x=clamp(q.x+q.vx*dt,-HL,HL);q.z=clamp(q.z+q.vz*dt,-HW,HW);if(q.t>(q.user?.4:.6))q.act='';return true;
       case'fall':q.vx*=.9;q.vz*=.9;q.x=clamp(q.x+q.vx*dt,-HL,HL);q.z=clamp(q.z+q.vz*dt,-HW,HW);if(q.t>1.5)q.act='';return true;
       case'fake':q.vx*=.85;q.vz*=.85;q.x+=q.vx*dt;q.z+=q.vz*dt;if(!has||q.t>.42)q.act='';return true;
@@ -236,7 +239,7 @@ export class Sim{
     const close=(a.vx-c.vx)*nx+(a.vz-c.vz)*nz;if(foe&&close>2.6&&this.ph==='play'&&b.st==='held'&&(b.h===a.id||b.h===c.id)){const h=p[b.h];if(this.contact(h,h===a?c:a,close))return}if(close>0){const g=foe?1.08:.6;a.vx-=nx*close*ka*g;a.vz-=nz*close*ka*g;c.vx+=nx*close*kc*g;c.vz+=nz*close*kc*g;
       if(foe&&close>4.2&&this.ph==='play'){const h=b.st==='held'?p[b.h]:null;this.emit('bump',a.id,c.id);for(const[q,k]of[[a,ka],[c,kc]])if(!q.act&&q!==h&&!q.user&&k>.42&&rnd()<.5){q.act='stun';q.t=.2}}}}}
   brain(q,dt,has,assist){if(q.rest)return[0,0,false];
-    const b=this.b,A=q.ai,ohx=this.hoop(q.team),dir=Math.sign(ohx);A.t-=dt;const go=(x,z,t,slow=.6)=>{const dx=x-q.x,dz=z-q.z,d=hyp(dx,dz);if(d<.12)return[0,0,false];const k=Math.min(1,d/slow);return[dx/d*k,dz/d*k,t]};
+    const b=this.b,A=q.ai,ohx=this.hoop(q.team),dir=Math.sign(ohx);A.t-=dt;const go=(x,z,t,slow=.6)=>{const dx=x-q.x,dz=z-q.z,d=hyp(dx,dz);if(d<(q.still>.25?.3:.12))return[0,0,false];const k=Math.min(1,d/slow,Math.sqrt(d*.65));return[dx/d*k,dz/d*k,t]};
     const T=this.thr;if(T&&q.id===T.by)return[0,0,false];if(T&&q.id===T.rc&&this.pos===q.team){const[x,z]=this.throwSpot(q);return go(x,z,false,1)}
     if(this.ph==='score'||this.ph==='dead'||T&&T.x*(this.pos?-1:1)<3){const off=T?this.pos:this.ph==='score'?1-this.pos:this.next;const s=SPOTS[this.ct?5:this.n][q.slot];if(q.team===off)return q.id!==this.inb?go(-dir*2+dir*q.slot*2,s[1],false,2):this.ph==='score'?go(-dir*(HL-1.5),clamp(b.z,-1.2,1.2),true,.8):go(clamp(b.x,-HL+.6,HL-.6),clamp(b.z,-HW+.6,HW-.6),false,.8);return go(-dir*(HX-(s[0]*.6+2.2)),s[1]*.6,true,2)}
     if(this.ph!=='play'&&!T)return[0,0,false];
@@ -251,7 +254,7 @@ export class Sim{
       if((q.key||0)>1.7){A.cut=0;A.t=1.2;A.tx=ohx-dir*3.5;A.tz=(q.z<0?-1:1)*4.4}
       if(b.st==='pass'&&b.to===q.id)return go(q.x+(b.x-q.x)*.2,q.z+(b.z-q.z)*.2,false);if(!A.tx)A.t=0;
       const h=b.st==='held'?this.p[b.h]:null;if(h&&!A.cut&&A.t<1.4&&hyp(h.x-A.tx,h.z-A.tz)<2.6&&Math.abs(h.x-ohx)<9){A.tz=clamp(A.tz+(A.tz>=h.z?3.4:-3.4),-6.6,6.6);A.tx=ohx-dir*clamp(Math.abs(ohx-A.tx)+.8,3,8);A.t=1.4} // make room for the drive
-return go(A.tx,A.tz,Math.abs(q.x-A.tx)>7,1)}
+if(!A.cut&&q.still>.3&&hyp(A.tx-q.x,A.tz-q.z)<.9)return[0,0,false];const g=go(A.tx,A.tz,Math.abs(q.x-A.tx)>7,1);if(!A.cut&&!g[2]){g[0]*=.7;g[1]*=.7}return g} // off the ball people jog to a spot and sprint only on a cut
     // defence: stay between your player and the basket, reading them a beat late; press shooters, sag off drivers, help in the lane
     const foes=this.p.filter(o=>o.team!==q.team&&!o.rest),m=foes[q.slot]||foes[0],hx=-ohx,on=b.st==='held'&&b.h===m.id,L=assist?1:this.lv.def,lag=1-Math.exp(-dt*(assist?14:4+L*7));A.vx=(A.vx||0)+(m.vx-(A.vx||0))*lag;A.vz=(A.vz||0)+(m.vz-(A.vz||0))*lag;
     const dx=hx-m.x,dz=-m.z,d=hyp(dx,dz)||1,coming=b.st==='pass'&&b.to===m.id;let gap=on||coming?(d<8.6?1.15+clamp(80-m.s[0],0,30)*.02:2.2):Math.min(3.2,1.5+hyp(m.x-b.x,m.z-b.z)*.14);gap=Math.min(gap+(1-L)*.9,d*.7);

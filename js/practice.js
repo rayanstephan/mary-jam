@@ -34,7 +34,8 @@ export class Guide{
   // Watches the player and ticks off the move on the card. Returns its name the first time it is done.
   see(sim,q,kind,dt){
     const m=this.m,act=q.act,v=hyp(q.vx,q.vz);m.did=act!==this.act?act:'';this.act=act;if(v>2.5&&!act)m.run+=dt;if(q.tb&&v>3)m.turbo+=dt;m.three=m.did==='shoot'&&sim.is3(q);
-    let won='';const l=this.l[this.i];if(this.wait>0){if((this.wait-=dt)<=0){let k=0;do this.i=(this.i+1)%this.l.length;while(this.done.has(this.i)&&++k<this.l.length);m.run=m.turbo=0}}else if(!this.done.has(this.i)&&l[3](m)){this.done.add(this.i);this.wait=1.6;won=l[0]}
+    let won='';const nx=this.i+1;if(this.wait>0&&nx<this.l.length&&!this.done.has(nx)&&this.l[nx][3](m)){this.i=nx;this.wait=0} // already on to the next move
+    const l=this.l[this.i];if(this.wait>0){if((this.wait-=dt)<=0){let k=0;do this.i=(this.i+1)%this.l.length;while(this.done.has(this.i)&&++k<this.l.length);m.run=m.turbo=0}}else if(!this.done.has(this.i)&&l[3](m)){this.done.add(this.i);this.wait=1.6;won=l[0]}
     const ok=this.done.has(this.i),all=this.done.size===this.l.length&&this.wait<=0,c=this.l[this.i],key=[this.i,ok,all,kind].join();
     if(key!==this.key){this.key=key;this.n.textContent=(ok?'✓ ':'')+c[0];this.h.textContent=c[kind==='touch'?1:2];this.c.textContent=all?'You know every move!':`Move ${this.i+1} of ${this.l.length}`;this.el.classList.toggle('ok',ok)}
     return won}
