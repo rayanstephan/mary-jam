@@ -57,7 +57,7 @@ export const contests={
   ctKind(mx,mz,d,fancy){if(fancy)return Math.abs(mz)>.45?4:2;return Math.abs(mz)>.45?1:mx*d<-.3?2:hyp(mx,mz)<.25?3:0},
   ctLaunch(q,d,dist,k){const C=this.ct;C.gap=0;C.far=dist;q.act='dunk';q.t=0;q.hung=0;q.k=k;q.sx=q.x;q.sz=q.z;q.dur=.62+dist*.1;q.f=Math.atan2(d*HX-q.x,-q.z);this.emit('takeoff',q.id,k)},
   ctDunk(q){ // the ball reaches the rim: in or out, and what the judges make of it
-    const C=this.ct,b=this.b,hx=q.team?-HX:HX,u=!!q.user,l=this.cfg.level,err=u?(C.rel===null?.3:C.rel-.8):(rnd()<{easy:.25,medium:.45,hard:.7}[l]?0:.2),wide={easy:.13,medium:.1,hard:.075}[l]||.1,top=Math.abs(err)<wide,
+    const C=this.ct,b=this.b,hx=q.team?-HX:HX,u=!!q.user,l=this.cfg.level,err=u?(C.rel===null?.3:C.rel-.8):(rnd()<{easy:.25,medium:.45,hard:.55}[l]?0:.2),wide={easy:.13,medium:.1,hard:.075}[l]||.1,top=Math.abs(err)<wide,
       make=top||rnd()>(u?clamp((Math.abs(err)-wide)*2.1,.04,.75):{easy:.38,medium:.2,hard:.12}[l]);
     b.shot={by:q.id,team:q.team,pts:0,make,live:false,done:make,kind:'dunk',d:1};b.st='shot';b.t=0;b.x=hx;b.z=0;if(make){b.y=RIM+.05;b.vx=b.vz=0;b.vy=-7}else{b.y=RIM+.2;b.vx=(q.team?1:-1)*(1.5+rnd());b.vz=(rnd()-.5)*3;b.vy=3.5;this.emit('rim')}
     const key=q.id+'.'+q.k,again=C.used[key]||0;C.used[key]=again+1;const pts=make?clamp(Math.round(DUNK[q.k]+clamp((C.far-3)*1.3,0,5)+(top?4:0)-again*(l==='easy'?2:5)+rnd()*2-1),28,50):20+(rnd()*5|0);if(make)this.emit('dunk',q.id,q.k);C.score=[pts,make]},

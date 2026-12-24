@@ -1,7 +1,7 @@
 // Draws a game: camera, players, ball and effects.
 import * as T from 'three';
 import {EffectComposer} from '../lib/postprocessing/EffectComposer.js';import {RenderPass} from '../lib/postprocessing/RenderPass.js';import {UnrealBloomPass} from '../lib/postprocessing/UnrealBloomPass.js';import {OutputPass} from '../lib/postprocessing/OutputPass.js';import {Reflector} from '../lib/objects/Reflector.js';
-import {Player} from './characters.js';import {buildArena,makeBall} from './arena.js';import {HX,HL,HW,SHOT_T} from './sim.js';import {sfx} from './audio.js';import {Ref} from './ref.js';import {rackPos,rackBall} from './contests.js';import {Boom,gentle} from './boom.js';
+import {Player} from './characters.js';import {buildArena,makeBall} from './arena.js';import {HX,HL,HW,SHOT_T} from './sim.js';import {sfx} from './audio.js';import {Ref} from './ref.js';import {rackPos,rackBall} from './contests.js';import {Tape} from './replay.js';import {Boom,gentle} from './boom.js';
 const lerp=(a,b,k)=>a+(b-a)*k;
 const glow=(()=>{let t;return()=>{if(t)return t;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return t=new T.CanvasTexture(c)}})();
 export class View{
@@ -14,7 +14,7 @@ export class View{
     this.resize()}
   resize(){const w=innerWidth,h=innerHeight;this.ren.setPixelRatio(this.pr);this.ren.setSize(w,h,false);if(this.comp){this.comp.setPixelRatio(this.pr);this.comp.setSize(w,h);this.bloom.setSize(w*this.pr/2,h*this.pr/2)}this.cam.aspect=w/h;this.cam.updateProjectionMatrix()}
   load(cfg,imgs={}){this.players.forEach(p=>{this.scene.remove(p.root);p.dispose()});this.arena&&this.arena.dispose();this.rings.forEach(r=>this.scene.remove(r));this.ref&&this.ref.dispose();this.boom.clear();this.cfg=cfg;this.imgs=imgs;const[a,b]=cfg.teams;this.arena=buildArena(this.ren,this.scene,a,b,imgs[a.id],this.hi);this.players=[];cfg.teams.forEach((t,i)=>t.players.slice(0,cfg.n).forEach(pl=>{const p=new Player(pl,t,i===0,{img:imgs[t.id]});p.out=new T.Vector3();this.scene.add(p.root);this.players.push(p)}));
-    this.ref=new Ref(this.scene);this.contestKit(cfg);
+    this.ref=new Ref(this.scene);this.contestKit(cfg);(this.tape||=new Tape()).clear();
     this.rings=this.players.map(()=>{const m=new T.Mesh(new T.RingGeometry(.44,.54,40),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.95,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=2;m.visible=false;this.scene.add(m);return m})}
   // Three-point contest: five racks of five balls, the last on each worth two, and a few balls for shots still in the air.
   contestKit(cfg){if(this.kit){this.scene.remove(this.kit);this.kit.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.own){o.geometry.dispose();o.material.dispose()}});this.kit=null}this.ball.material=this.ballMat||=this.ball.material;if(cfg.contest!=='three')return;
@@ -26,7 +26,7 @@ export class View{
     if(key!==k.key){k.key=key;const m=new T.Matrix4();for(let i=0;i<5;i++){const[x,z]=rackPos(d,i),a=rackBall(d,i,0),b=rackBall(d,i,4);k.racks[i].position.set(x,0,z);k.racks[i].rotation.y=-Math.atan2(b[2]-a[2],b[0]-a[0]);for(let j=0;j<5;j++){const p=rackBall(d,i,j),gone=i<c.a||i===c.a&&j<=c.l;m.makeTranslation(p[0],gone?-9:p[1],p[2]);k.balls.setMatrixAt(i*5+j,m)}}k.balls.instanceMatrix.needsUpdate=true}
     this.ball.material=c.l===4&&c.st!=='end'?k.two:this.ballMat;k.extra.forEach((m,i)=>{const b=c.x[i];m.visible=!!b;if(b){m.material=b[3]?k.two:this.ballMat;m.position.set(b[0],b[1],b[2]);m.rotation.x-=dt*7}})}
   // A player from the bench takes the place of one who fouled out.
-  sub(i,sk){const n=this.cfg.n,t=this.cfg.teams[i<n?0:1],pl=sk?t.bench&&t.bench[sk-1]:t.players[i%n];const old=this.players[i];if(!pl){old.sk=sk;return old}const p=new Player(pl,t,i<n,{img:(this.imgs||{})[t.id]});p.out=old.out;p.sk=sk;this.scene.remove(old.root);old.dispose();this.scene.add(p.root);return this.players[i]=p}
+  sub(i,sk){const n=this.cfg.n,t=this.cfg.teams[i<n?0:1],pl=sk?t.bench&&t.bench[sk-1]:t.players[i%n];const old=this.players[i];if(!pl){old.sk=sk;return old}const p=new Player(pl,t,i<n,{img:(this.imgs||{})[t.id]});p.out=old.out;p.sk=sk;this.scene.remove(old.root);old.dispose();this.tape.clear();this.scene.add(p.root);return this.players[i]=p}
   // The scoring team celebrates: the scorer first, then the others.
   celebrate(team,by,big){const any=a=>a[Math.random()*a.length|0],n=this.cfg.n;this.players.forEach((p,i)=>{if((i<n?0:1)!==team)return;const me=i===by;p.cel={k:me?(big===3?any(['three','arms']):big?any(['arms','pump']):any(['pump','point'])):any(['clap','clap','arms','pump']),t:me?0:-.15-Math.random()*.35,dur:me?2.6:1.7+Math.random()*.6}})}
   // Arcade mode only: the hoop goes up in the scoring team's colours. See boom.js for the sizes.
@@ -42,9 +42,10 @@ export class View{
     const hot=held?g.p[b.h]&&g.p[b.h].fire:b.hot;if(hot)for(let i=0;i<2;i++)this.puff(this.bp.x,this.bp.y,this.bp.z,i?'#ff8a1f':'#ff3d08',.42,.35,.9);
     for(const f of this.fx)if(f.l>0){f.l-=dt;const k=Math.max(0,f.l/f.L);f.s.position.addScaledVector(f.v,dt);f.s.material.opacity=k;f.s.scale.setScalar(f.sz*(1.3-k*.3));if(f.l<=0)f.s.visible=false}
     this.contestFrame(g,dt);this.boom.update(dt);this.ref.update(g,dt,this.bp);this.arena.update(dt,this.t,g.clock<g.sc||g.ct&&g.ct.y!=='duel'?-1:Math.max(0,g.sc)); // dark once the quarter will end first
+    if(!this.orbit)this.tape.record(this,dt);
     // broadcast camera
     const as=this.cam.aspect,k=1-Math.exp(-dt*(dunk?5:3.2)),me=g.p.find(q=>q.user&&q.user===meUser);let tx=this.bp.x,tz=this.bp.z;if(me){tx=lerp(tx,me.x,.3);tz=lerp(tz,me.z,.4)}if(held&&g.ph==='play')tx+=g.pos?-1.3:1.3;const lim=as>1.55?8.4:9.6;tx=Math.max(-lim,Math.min(lim,tx));this.cx=lerp(this.cx,tx,k);this.cz=lerp(this.cz,tz,k);this.zoom=lerp(this.zoom,dunk?(arcade?.74:.8):1,1-Math.exp(-dt*4));this.shake=Math.max(0,this.shake-dt*2.2);
-    if(this.orbit){const a=this.t*.12;this.cam.position.set(Math.sin(a)*3+this.cx*.6,2.3,10.5);this.cam.lookAt(this.cx*.8,1.5,0);this.cam.fov=as<1?52:34}
+    this.inside=!!(g.ct&&g.ct.y==='three'&&!this.orbit);if(this.orbit){const a=this.t*.12;this.cam.position.set(Math.sin(a)*3+this.cx*.6,2.3,10.5);this.cam.lookAt(this.cx*.8,1.5,0);this.cam.fov=as<1?52:34}
     else if(g.ct&&g.ct.y==='three'&&g.p[g.ct.by])this.behind(g.p[g.ct.by],g.ct.by<this.cfg.n?HX:-HX,dt);
     else{this.bc=null;const s=this.shake*this.shake*.16;this.cam.position.set(this.cx*.86+Math.sin(this.t*61)*s,4.9+Math.cos(this.t*53)*s,14.6);this.cam.lookAt(this.cx,1.95+(dunk?.7:0),-.5+this.cz*.22);let far=0;for(const q of g.p){const d=Math.abs(q.x-this.cx);if(d<7.5&&d>far)far=d}const half=this.half=lerp(this.half||5.5,Math.max(4.1,Math.min(arcade?5.6:6.5,far+1.3))*(as<1.55?.94:as>1.9?1.0:1),1-Math.exp(-dt*1.6));let fh=2*Math.atan(half/16.4);this.cam.fov=Math.min(58,Math.max(as>1.9?21:27,2*Math.atan(Math.tan(fh/2)/as)*57.3))*this.zoom}
     this.cam.updateProjectionMatrix();this.cam.updateMatrixWorld();this.adapt(dt)}
@@ -56,6 +57,6 @@ export class View{
     if(this.try){const{pr,avg,mirror}=this.try;this.try=null;if(this.avg>avg*.93){this.pr=pr;if(this.mirror)this.mirror.visible=mirror;this.fixed=avg;this.resize();return}}
     if(this.fixed&&this.avg<this.fixed*1.25)return;
     if(this.avg>.026&&this.pr>.75){this.try={pr:this.pr,avg:this.avg,mirror:this.mirror&&this.mirror.visible};this.pr=Math.max(.75,this.pr*.84);if(this.pr<1&&this.mirror)this.mirror.visible=false;this.resize()}}
-  render(){this.comp?this.comp.render():this.ren.render(this.scene,this.cam)}
+  render(){if(this.arena)this.arena.near.visible=!!this.inside;this.comp?this.comp.render():this.ren.render(this.scene,this.cam)}
   screen(x,y,z){const v=new T.Vector3(x,y,z).project(this.cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
 }
