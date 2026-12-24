@@ -5,6 +5,7 @@ import {Sim,SHOT_T,HL,HW,HX,RIM} from './sim.js';
 import {loadCharacters,HAIR,HAIRNAME,HAIRCOL,SKINS,drawEmblem,Player} from './characters.js';
 import {fontsReady} from './logos.js';
 import {View} from './view.js';
+import {loadArena} from './bowl.js';
 import {inp,poll,setup as setupInput,kind} from './input.js';
 import * as A from './audio.js';
 import * as C from './commentary.js';
@@ -196,4 +197,4 @@ function wire(){addEventListener('pagehide',()=>net&&net.close());A.opt.sound=S.
   $('.step').onclick=e=>{const d=+(e.target.dataset.d||0);if(d){S.num=(S.num+d+100)%100;drawMary();refreshMary()}};$('#ht').oninput=e=>{S.h=+e.target.value;$('#hto').textContent=S.h+' cm'};$('#ht').onchange=()=>refreshMary();
   $('#lgfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image;i.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,512/Math.max(i.width,i.height));c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);try{localStorage.setItem('mj_logo_'+S.team,c.toDataURL('image/webp',.9))}catch{}imgs[S.team]=c;URL.revokeObjectURL(i.src);attract()};i.src=URL.createObjectURL(f);e.target.value=''};$('#lgclear').onclick=async()=>{delete imgs[S.team];try{localStorage.removeItem('mj_logo_'+S.team)}catch{}await loadImgs();attract()};
   addEventListener('keydown',e=>{if(e.key==='Escape'){if(screen==='game')$('#pause').click();else if(screen==='paused')$('#resume').click();else if(screen==='fly')$('#flyback').click();else if(screen==='replay')unwatch()}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='game'&&role==='solo')$('#pause').click()});addEventListener('resize',()=>view.resize());setupInput(document,k=>document.body.dataset.in=k);document.body.dataset.in=kind}
-(async()=>{try{await Promise.all([loadCharacters(p=>$('#lb').style.width=p*100+'%'),loadImgs(),fontsReady()]);view=new View($('#c'),S.gfx);wire();attract();go('home');window.__mj={get sim(){return sim},get title(){return title},view,S,solo,step,get cfg(){return cfg},get g(){return snaps},get role(){return role}};window.ok=1;if(!window.MJ_TEST)requestAnimationFrame(loop)}catch(e){console.error(e);$('#lt').textContent='This device could not start the game: '+e.message}})();
+(async()=>{try{await Promise.all([loadCharacters(p=>$('#lb').style.width=p*100+'%'),loadImgs(),fontsReady(),loadArena()]);view=new View($('#c'),S.gfx);wire();attract();go('home');window.__mj={get sim(){return sim},get title(){return title},view,S,solo,step,get cfg(){return cfg},get g(){return snaps},get role(){return role}};window.ok=1;if(!window.MJ_TEST)requestAnimationFrame(loop)}catch(e){console.error(e);$('#lt').textContent='This device could not start the game: '+e.message}})();
