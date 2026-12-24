@@ -57,7 +57,7 @@ export const NBL_LOOKS={
 // Tasmania JackJumpers
 'Bryce Hamilton':{skin:5.4,lb:205,hair:'afro',beard:'short',col:'black'},
 'Will Magnay':{skin:.7,lb:245,hair:'short',beard:'short',col:'brown'},
-'Taran Armstrong':{skin:1,lb:194,hair:'short',beard:'stubble',col:'dark'},
-'Josh Bannan':{skin:.8,lb:220,hair:'short',beard:'stubble',col:'brown'},
-'Dakota Mathias':{skin:.8,lb:200,hair:'short',beard:'short',col:'brown'},
+'Taran Armstrong':{skin:1.4,lb:194,hair:'messy',beard:'none',col:'dark'},
+'Josh Bannan':{skin:.9,lb:220,hair:'messy',beard:'stubble',col:'dark'},
+'Dakota Mathias':{skin:.8,lb:200,hair:'short',beard:'stubble',col:'dark'},
 };
