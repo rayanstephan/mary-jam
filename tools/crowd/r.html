@@ -1,0 +1,35 @@
+<!-- Draws the people posed by people.py; render.mjs opens this page. Order: people.py, render.mjs 0,1,...,27, atlas.py assets. Expects links named assets, lib, items (MakeHuman clothes and hair) and eyes beside it. -->
+<canvas id=c></canvas><script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script><script type=module>
+import * as T from 'three';window.T=T;const CW=146,CH=256,SS=2,W=CW*4*SS,H=CH*SS;
+const ren=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setSize(W,H,false);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.toneMapping=T.NoToneMapping;ren.setClearColor(0,0);
+const M=.1,vh=2.24,vw=vh*CW/CH; // metres in one cell
+const meta=await(await fetch('m/meta.json')).json();const tl=new T.TextureLoader(),tc={};const tx=async u=>tc[u]||=await new Promise((r,j)=>tl.load(u,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;r(t)},0,()=>j(u)));
+const lum=c=>c;
+// shirts keep their folds but lose their colour, so the game can dye them
+function shirt(img,suit,pants){const k=document.createElement('canvas');k.width=k.height=1024;const x=k.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,1024,1024);const d=x.getImageData(0,0,1024,1024),m=x.createImageData(1024,1024),p=d.data;
+  for(let j=0;j<1024;j++)for(let i=0;i<1024;i++){const o=(j*1024+i)*4,u=i/1024,v=j/1024;let on=0;const su=suit;if(/male_casualsuit04/.test(su)&&!/^f/.test(su))on=v<.405;if(/^male_casualsuit02/.test(su))on=v<.405||u>.8||u>.745&&v>.6;if(/^male_casualsuit06/.test(su))on=v<.42;if(/^female_(casual|sport)suit0/.test(su))on=v<.405||(u>.71&&v>.5&&v<.87&&p[o+2]>p[o]*1.5&&p[o+2]>130||u>.76&&v>.5&&v<.87);
+   if(!on&&pants&&/casual/.test(su)&&!/casualsuit0[15]/.test(su.replace('female_casualsuit01','ok'))&&v>.4){const l=(p[o]*.3+p[o+1]*.55+p[o+2]*.15)/255;p[o]=Math.min(255,l*pants[0]*255);p[o+1]=Math.min(255,l*pants[1]*255);p[o+2]=Math.min(255,l*pants[2]*255)}if(on){const r=p[o]/255,g=p[o+1]/255,b=p[o+2]/255;let l;if(/06/.test(suit)){l=Math.min(r,g,b)<.6?.45:r*.98}else if(r>b*1.15)l=.42;else if(Math.abs(r-b)<.09)l=.95;else l=Math.min(1,.12+ (r*.3+g*.6+b*.1)*2.05);p[o]=p[o+1]=p[o+2]=l*240;m.data[o]=255}m.data[o+3]=255}
+  x.putImageData(d,0,0);const a=new T.CanvasTexture(k),k2=document.createElement('canvas');k2.width=k2.height=1024;k2.getContext('2d').putImageData(m,0,0);const b=new T.CanvasTexture(k2);a.colorSpace=T.SRGBColorSpace;a.anisotropy=8;return[a,b]}
+window.shoot=async n=>{const me=meta[n],buf=await(await fetch('m/'+n+'.bin')).arrayBuffer();let o=0;const s=new T.Scene(),mats=[],cam=new T.OrthographicCamera(-vw*2,vw*2,vh-.03,-.03,.1,40);cam.position.set(0,1.2,20);cam.up.set(0,1,0);
+  // seen from a little above, as the game mostly does
+  cam.position.set(0,2.6,20);cam.lookAt(0,vh/2,0);cam.top=vh/2;cam.bottom=-vh/2;cam.updateProjectionMatrix();
+  for(const p of me.parts){const A=[];for(let k=0;k<4;k++){A.push(new Float32Array(buf,o,p.n*6));o+=p.n*24}const uv=new Float32Array(buf,o,p.n*2);o+=p.n*8;const ix=new Uint32Array(buf,o,p.i);o+=p.i*4;
+    let mat;const L=x=>new T.MeshStandardMaterial({roughness:.85,side:T.DoubleSide,...x});let mask=null;
+    if(p.k==='skin'){mat=L({map:await tx('assets/skin_'+me.skin+'.jpg'),roughness:.62});mat.color.setScalar(me.light)}
+    else if(p.k==='suit'){const[a,b]=shirt((await tx('items/'+p.p+'/'+me.suit+'_diffuse.png')).image,me.suit,[0,[.35,.37,.42],[1.25,1.14,.98],0,[.9,.92,.95],[.42,.48,.66],0][n%7]);mat=L({map:a});mask=b}
+    else if(p.k==='shoe')mat=L({map:await tx('items/'+p.p+'/'+p.p.split('/')[1]+'_diffuse.png')});
+    else if(p.k==='eye')mat=L({map:await tx('eyes/brown_eye.png'),roughness:.3,transparent:false,alphaTest:.3});
+    else{const h=p.p.split('/')[1],f=h==='afro01'?'afro':h;mat=L({map:await tx('items/'+p.p+'/'+f+'_diffuse.png'),alphaTest:.35,roughness:.6});const cc=new T.Color(me.hair);mat.color.copy(cc).multiplyScalar(2.6);mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','vec4 q=texture2D(map,vMapUv);float l=dot(q.rgb,vec3(.33));diffuseColor.rgb*=.35+l*2.2;diffuseColor.a*=q.a;')}}
+    for(let k=0;k<4;k++){const g=new T.BufferGeometry(),ib=new T.InterleavedBuffer(A[k],6);g.setAttribute('position',new T.InterleavedBufferAttribute(ib,3,0));g.setAttribute('normal',new T.InterleavedBufferAttribute(ib,3,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(ix,1));const m=new T.Mesh(g,mat);m.scale.setScalar(M);m.position.set((k-1.5)*vw,0,0);m.rotation.y=(k-1.5)*-.0;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;s.add(m)}mats.push([mat,mask])}
+  // seat backs and a floor, only to shade the people
+  const d=new T.DirectionalLight('#fff',1);d.castShadow=true;d.shadow.mapSize.set(2048,1024);Object.assign(d.shadow.camera,{left:-vw*2.1,right:vw*2.1,top:1.6,bottom:-1.6,near:.5,far:20});d.shadow.normalBias=.012;d.shadow.bias=-.0006;s.add(d,d.target);d.target.position.set(0,1,0);
+  const N=window.NL||26,acc=new Float32Array(W*H*4),gl=ren.getContext(),px=new Uint8Array(W*H*4);let alpha=null;
+  for(let i=0;i<N;i++){let dir,col,w;if(i<N-3){const a=i*2.39996,y=.12+.88*(i+.5)/(N-3),r=Math.sqrt(1-y*y);dir=[Math.cos(a)*r,y,Math.sin(a)*r*.8+.25];col=new T.Color('#e4ebff');w=1.9*(1+.6*dir[2])}else{dir=[[-.35,.95,.75],[.5,1,.6],[0,-.25,1]][i-N+3];col=new T.Color(['#fff1dd','#fff1dd','#ffcf9a'][i-N+3]);w=[21,15,6][i-N+3]}
+    const l=Math.hypot(...dir);d.position.set(dir[0]/l*9,1+dir[1]/l*9,dir[2]/l*9);d.color.copy(col);d.intensity=2.2;ren.outputColorSpace=T.LinearSRGBColorSpace;ren.render(s,cam);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);const f=w/(1.9*(N-3)+42)*2.0;for(let k=0;k<acc.length;k+=4){acc[k]+=px[k]*f;acc[k+1]+=px[k+1]*f;acc[k+2]+=px[k+2]*f;acc[k+3]=px[k+3]}}
+  // dye mask
+  const bg=new T.MeshBasicMaterial({color:0});s.traverse(o=>{if(o.isMesh){const e=mats.find(q=>q[0]===o.material);if(e[1])o.material=new T.MeshBasicMaterial({map:e[1],side:2});else{o.material=new T.MeshBasicMaterial({map:e[0].map,alphaTest:e[0].alphaTest,side:2});o.material.color.setScalar(0)}}});ren.render(s,cam);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);
+  const mk=(fn)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),d=x.createImageData(W,H);for(let y=0;y<H;y++)for(let q=0;q<W;q++){const a=((H-1-y)*W+q)*4,b=(y*W+q)*4;fn(d.data,b,a)}x.putImageData(d,0,0);return c.toDataURL('image/png').split(',')[1]};
+  const g=v=>{v=Math.min(1,v/255);return 255*(v<.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055)};
+  const out=[mk((o,b,a)=>{const A=acc[a+3]/255||1;for(let i=0;i<3;i++)o[b+i]=g(acc[a+i]);o[b+3]=acc[a+3]}),mk((o,b,a)=>{o[b]=px[a];o[b+1]=acc[a+3];o[b+2]=0;o[b+3]=255})];
+  s.traverse(o=>o.geometry&&o.geometry.dispose());return out};window.ok=1;
+</script>
