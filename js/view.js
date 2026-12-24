@@ -14,7 +14,7 @@ export class View{
     this.resize()}
   resize(){const w=innerWidth,h=innerHeight;this.ren.setPixelRatio(this.pr);this.ren.setSize(w,h,false);if(this.comp){this.comp.setPixelRatio(this.pr);this.comp.setSize(w,h);this.bloom.setSize(w*this.pr/2,h*this.pr/2)}this.cam.aspect=w/h;this.cam.updateProjectionMatrix()}
   load(cfg,imgs={}){this.players.forEach(p=>{this.scene.remove(p.root);p.dispose()});this.arena&&this.arena.dispose();this.rings.forEach(r=>this.scene.remove(r));this.ref&&this.ref.dispose();this.boom.clear();this.cfg=cfg;this.imgs=imgs;const[a,b]=cfg.teams;this.arena=buildArena(this.ren,this.scene,a,b,imgs[a.id],this.hi,imgs[b.id]);this.players=[];cfg.teams.forEach((t,i)=>t.players.slice(0,cfg.n).forEach(pl=>{const p=new Player(pl,t,i===0,{img:imgs[t.id]});p.out=new T.Vector3();this.scene.add(p.root);this.players.push(p)}));
-    const bench=this.arena.group.getObjectByName('bench');if(bench)bench.visible=!cfg.practice;this.ref=new Ref(this.scene);this.contestKit(cfg);(this.tape||=new Tape()).clear();
+    const bench=this.arena.group.getObjectByName('bench');if(bench)bench.visible=!cfg.practice;this.ref=new Ref(this.scene);this.contestKit(cfg);(this.tape||=new Tape()).clear();this.cut=true;
     this.rings=this.players.map(()=>{const m=new T.Mesh(new T.RingGeometry(.44,.54,40),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.95,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=2;m.visible=false;this.scene.add(m);return m})}
   // Three-point contest: five racks of five balls, the last on each worth two, and a few balls for shots still in the air.
   contestKit(cfg){if(this.kit){this.scene.remove(this.kit);this.kit.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.own){o.geometry.dispose();o.material.dispose()}});this.kit=null}this.ball.material=this.ballMat||=this.ball.material;if(cfg.contest!=='three')return;
@@ -46,10 +46,26 @@ export class View{
     if(!this.orbit)this.tape.record(this,dt);
     // broadcast camera
     const as=this.cam.aspect,k=1-Math.exp(-dt*(dunk?5:3.2)),me=g.p.find(q=>q.user&&q.user===meUser);let tx=this.bp.x,tz=this.bp.z;if(me){tx=lerp(tx,me.x,g.pr?.5:.3);tz=lerp(tz,me.z,.4)}if(held&&g.ph==='play')tx+=g.pos?-1.3:1.3;const lim=as>1.55?8.4:9.6;tx=Math.max(-lim,Math.min(lim,tx));this.cx=lerp(this.cx,tx,k);this.cz=lerp(this.cz,tz,k);this.zoom=lerp(this.zoom,dunk?(arcade?.74:.8):1,1-Math.exp(-dt*4));this.shake=Math.max(0,this.shake-dt*2.2);
-    this.inside=!!(g.ct&&g.ct.y==='three'&&!this.orbit);if(this.orbit){const a=this.t*.12;this.cam.position.set(Math.sin(a)*3+this.cx*.6,2.3,10.5);this.cam.lookAt(this.cx*.8,1.5,0);this.cam.fov=as<1?52:34}
+    this.inside=!!(g.ct&&g.ct.y==='three'&&!this.orbit);this.end=false;const fresh=this.cut||this.mode!==this.camera;this.cut=false;this.mode=this.camera;if(this.orbit){const a=this.t*.12;this.cam.position.set(Math.sin(a)*3+this.cx*.6,2.3,10.5);this.cam.lookAt(this.cx*.8,1.5,0);this.cam.fov=as<1?52:34}
     else if(g.ct&&g.ct.y==='three'&&g.p[g.ct.by])this.behind(g.p[g.ct.by],g.ct.by<this.cfg.n?HX:-HX,dt);
+    else if(this.camera==='end')this.downCourt(g,me,dt,fresh,dunk);
     else{this.bc=null;const s=this.shake*this.shake*.16;this.cam.position.set(this.cx*.86+Math.sin(this.t*61)*s,4.9+Math.cos(this.t*53)*s,14.6);this.cam.lookAt(this.cx,1.95+(dunk?.7:0),-.5+this.cz*.22);let far=0;for(const q of g.p){const d=Math.abs(q.x-this.cx);if(d<7.5&&d>far)far=d}const half=this.half=lerp(this.half||5.5,Math.max(4.1,Math.min(arcade?5.6:6.5,far+1.3))*(as<1.55?.94:as>1.9?1.0:1),1-Math.exp(-dt*1.6));let fh=2*Math.atan(half/16.4);this.cam.fov=Math.min(58,Math.max(as>1.9?21:27,2*Math.atan(Math.tan(fh/2)/as)*57.3))*this.zoom}
     this.cam.updateProjectionMatrix();this.cam.updateMatrixWorld();this.adapt(dt)}
+  // The view from behind the attack: high at one end, looking up the court at the hoop the ball is going to. When the ball changes hands it swings round
+  // past the near side line. `dir` is the way it faces (1 is towards +x); `turned` is how long ago it last changed, for the controls in main.js.
+  downCourt(g,me,dt,fresh,dunk){
+    const n=this.cfg.n,by=g.ct&&g.ct.y!=='duel'&&g.p[g.ct.by]?g.ct.by:-1,want=by>=0?(by<n?1:-1):g.ph==='tip'&&me?(g.p.indexOf(me)<n?1:-1):g.pos?-1:1;
+    if(fresh){this.dir=want;this.ang=want>0?0:-Math.PI;this.wait=0;this.turned=9}this.turned+=dt;
+    // after a basket it stays to show it, and a ball nobody holds yet hasn't changed hands
+    if(want!==this.dir&&g.ph!=='score'&&g.ph!=='over'&&(g.b.st==='held'||g.ph!=='play')){if((this.wait+=dt)>.3){this.dir=want;this.wait=0;this.turned=0}}else this.wait=0;
+    const to=this.dir>0?0:-Math.PI,step=dt*Math.PI/1.05;this.ang+=Math.max(-step,Math.min(step,to-this.ang));const u=-this.ang/Math.PI,a=-Math.PI*u*u*(3-2*u),fx=Math.cos(a),fz=Math.sin(a);
+    const as=this.cam.aspect,tall=as<1,b=this.bp,m=me||b,x=lerp(b.x,m.x,.35),z=lerp(b.z,m.z,tall?.75:.55),k=fresh?1:1-Math.exp(-dt*(dunk?5:3.6)),e=this.ec||=[0,0,0];
+    // far enough back to keep both the ball and your own player in the picture
+    const s=x*fx+z*fz,rear=Math.min(b.x*fx+b.z*fz,m.x*fx+m.z*fz),wide=Math.max(Math.abs(b.z-z),Math.abs(m.z-z)),back=Math.max(tall?10.2:8,s-rear+(tall?8.8:7)+Math.max(0,wide-3.2)*.8);
+    e[0]=lerp(e[0],x,k);e[1]=lerp(e[1],z,k);e[2]=lerp(e[2],back,fresh?1:1-Math.exp(-dt*2.4));
+    const q=this.shake*this.shake*.16,px=Math.max(-20.6,Math.min(20.6,e[0]-fx*e[2])),side=1-Math.abs(fx),pz=Math.max(-9.4,Math.min(9.4,e[1]*(.62+.38*side)-fz*e[2])),far=Math.max(0,Math.abs(px)-14)*.09,y=4.6+far,pitch=tall?.21:.26;
+    this.cam.position.set(px+Math.sin(this.t*61)*q,y+Math.cos(this.t*53)*q,pz);this.cam.lookAt(px+fx*10,y-Math.tan(pitch)*10,pz+fz*10+(e[1]-pz)*.35*(1-side));
+    this.cam.fov=(tall?62:as<1.55?46:as>1.9?40:43)*(1-(1-this.zoom)*.6);this.bc=null;this.end=this.inside=true}
   // Three-point contest: over the shooter's shoulder, with the hoop ahead. From the corners it stays on the court side of the stands.
   behind(q,hx,dt){const d=Math.sign(hx),dx=q.x-hx,l=Math.hypot(dx,q.z)||1,corner=Math.abs(q.z)/l,x=q.x+dx/l*5-d*corner*corner*6.4,z=Math.max(-8.2,Math.min(8.2,q.z+q.z/l*5)),lx=lerp(q.x,hx,.5),lz=q.z*(.5+.22*corner*corner),c=this.bc||=[x,z,lx,lz],k=1-Math.exp(-dt*3);[x,z,lx,lz].forEach((v,i)=>c[i]=lerp(c[i],v,k));if(Math.hypot(c[0]-x,c[1]-z)>12)this.bc=[x,z,lx,lz];
     this.cam.position.set(c[0],2.75,c[1]);this.cam.lookAt(c[2],2.05,c[3]);this.cam.fov=this.cam.aspect<1.55?50:44}
@@ -58,6 +74,6 @@ export class View{
     if(this.try){const{pr,avg,mirror}=this.try;this.try=null;if(this.avg>avg*.93){this.pr=pr;if(this.mirror)this.mirror.visible=mirror;this.fixed=avg;this.resize();return}}
     if(this.fixed&&this.avg<this.fixed*1.25)return;
     if(this.avg>.026&&this.pr>.75){this.try={pr:this.pr,avg:this.avg,mirror:this.mirror&&this.mirror.visible};this.pr=Math.max(.75,this.pr*.84);if(this.pr<1&&this.mirror)this.mirror.visible=false;this.resize()}}
-  render(){if(this.arena)this.arena.near.visible=!!this.inside;this.comp?this.comp.render():this.ren.render(this.scene,this.cam)}
-  screen(x,y,z){const v=new T.Vector3(x,y,z).project(this.cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
+  render(){if(this.arena){this.arena.near.visible=!!this.inside;this.arena.ghost(this.end?this.cam.position.x:0)}this.comp?this.comp.render():this.ren.render(this.scene,this.cam)}
+  screen(x,y,z){const v=new T.Vector3(x,y,z).project(this.cam);if(v.z>1)return[-999,-999];return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
 }

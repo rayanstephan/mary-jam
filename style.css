@@ -69,3 +69,4 @@ html.zoomed,html.zoomed *{touch-action:auto!important}
 /* Invite button beside the game code */
 #invite{margin-left:auto;background:var(--gold);color:#10131c;font-weight:700}
 @media(max-width:460px){#lobby header{flex-wrap:wrap;gap:8px 14px}#invite{margin:0;width:100%}}
+#pcam{justify-content:center;gap:4px 10px;min-height:0}#pcam>label{width:auto!important}#pcam button{width:auto;min-height:42px}
