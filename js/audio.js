@@ -8,12 +8,22 @@ const on=()=>opt.sound&&ac&&ac.state==='running';
 // The crowd's cheers are recordings (assets/sfx/crowd.json): 'big' and 'mid' roars, polite 'clap', and a stomp-and-clap 'beat'.
 let fans,fanBufs={},cheerNow=null,lastFan={};
 export function loadCrowd(){return fans||=fetch('assets/sfx/crowd.json'+(window.MJV||'')).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(o=>o.clips).catch(()=>{fans=null;return null})}
+const decode=b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return ac.decodeAudioData(u.buffer)};
 async function fan(kind,size,gain,at=0){if(!on())return;const my=cheerNow={size,t:ac.currentTime,g:null},c=await loadCrowd();if(!c)return;const ks=Object.keys(c).filter(k=>k.replace(/\d$/,'')===kind);let k;do k=ks[Math.random()*ks.length|0];while(ks.length>1&&k===lastFan[kind]);lastFan[kind]=k;
-  if(!fanBufs[k]){const t=atob(c[k]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);try{fanBufs[k]=await ac.decodeAudioData(u.buffer)}catch{return}}
+  if(!fanBufs[k])try{fanBufs[k]=await decode(c[k])}catch{return}
   if(cheerNow!==my||!on())return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=fanBufs[k];s.playbackRate.value=kind==='beat'?1:.95+Math.random()*.1;g.gain.value=gain*.72;s.connect(g).connect(out);s.start(ac.currentTime+at);my.g=g;my.s=s}
 const fadeFans=t=>{const c=cheerNow;if(c&&c.g){c.g.gain.setTargetAtTime(0,ac.currentTime,t);try{c.s.stop(ac.currentTime+t*6)}catch{}}};
 // size 0 to 1: polite clapping below .35, a cheer, then the whole arena from .8. A bigger cheer takes over from a smaller one.
-export function cheer(size){if(!on())return;const c=cheerNow,age=c?ac.currentTime-c.t:99;if(c&&age<1.2&&c.size>=size)return;if(age<6)fadeFans(.12);if(size<.35)fan('clap',size,.4+size);else if(size<.8)fan('mid',size,.35+size*.65);else fan('big',size,.65+size*.35)}
+export function cheer(size){if(!on())return;const c=cheerNow,age=c?ac.currentTime-c.t:99;if(c&&age<(c.size>1?3.5:1.2)&&c.size>=size)return;if(age<6)fadeFans(.12);if(size<.35)fan('clap',size,.4+size);else if(size<.8)fan('mid',size,.35+size*.65);else fan('big',size,.65+size*.35)}
+// Arcade blasts have their own limiter, so the arena can roar without turning the commentators down.
+let bb;const blastBus=()=>{if(!bb){bb=ac.createDynamicsCompressor();bb.threshold.value=-16;bb.knee.value=8;bb.ratio.value=8;bb.attack.value=.004;bb.release.value=.2;const m=ac.createGain();m.gain.value=1.1;bb.connect(m).connect(ac.destination)}return bb};
+// Arcade mode, when a team scores: several roars at once from around the arena, and for the biggest plays a second wave. power is 1 to 2.5, as in boom.js.
+export async function roar(power,gain=1){if(!on())return;const c0=cheerNow;if(c0&&c0.g)fadeFans(.12);const my=cheerNow={size:2,t:ac.currentTime,g:null},c=await loadCrowd();if(!c)return;
+  const parts=[['big0',-.55,.97,0,1],['big1',.55,1.04,.05,1],['mid1',0,1,.02,.8]];if(power>=1.9)parts.push(['big1',-.35,.92,1.7,.95],['big0',.4,1.06,1.95,.95]);
+  try{await Promise.all(parts.map(async([k])=>fanBufs[k]||=await decode(c[k])))}catch{return}
+  if(cheerNow!==my||!on())return;const g=ac.createGain(),all=[];g.gain.value=gain*(.8+power*.12);g.connect(blastBus());
+  for(const[k,pan,rate,at,v]of parts){const s=ac.createBufferSource(),a=ac.createGain();s.buffer=fanBufs[k];s.playbackRate.value=rate*(.98+Math.random()*.04);a.gain.value=v*.5;s.connect(a);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;a.connect(p).connect(g)}else a.connect(g);s.start(ac.currentTime+at);all.push(s)}
+  my.g=g;my.s={stop:t=>all.forEach(s=>s.stop(t))}}
 export function chant(){if(!on()||cheerNow&&ac.currentTime-cheerNow.t<5)return false;fan('beat',.1,.5);return true}
 export function calm(){if(ac)fadeFans(.15);cheerNow=null}
 export const context=()=>ac;
@@ -23,7 +33,8 @@ function hiss(f,q,t,g,type='bandpass',at=0,f1){const s=ac.createBufferSource(),p
 export const sfx={
   bounce(v=1){if(on()){tone(170,62,.13,.5*v);hiss(900,1,.04,.25*v)}},swish(){if(on()){hiss(3200,.7,.32,1.1,'bandpass',0,5200);hiss(1500,.8,.18,.6,'bandpass',.05)}},
   rim(){if(on()){for(const f of[410,667,1123,1710])tone(f,f*.985,.38,.11,'triangle');tone(140,80,.1,.3)}},board(){if(on()){tone(120,70,.14,.5);hiss(600,1.5,.07,.4)}},
-  slam(){if(on()){tone(95,38,.5,1);sfx.rim();hiss(500,.7,.4,1)}},shoe(){if(on())tone(1500+Math.random()*700,2300+Math.random()*500,.07,.035,'triangle')},
+  slam(){if(on()){tone(95,38,.5,1);sfx.rim();hiss(500,.7,.4,1)}},// A deep thump, the blast rolling away, then a crackle of sparks.
+  boom(p=1){if(on()){const v=.42+p*.14;tone(120,30,.5+p*.15,v*1.1);hiss(900,.5,.5+p*.3,v*1.5,'lowpass',0,90);hiss(2600,.6,.16,v*.5);for(let i=0;i<4+p*4;i++)hiss(2500+Math.random()*3500,3,.05,.25*v,'bandpass',.18+Math.random()*(.3+p*.25))}},shoe(){if(on())tone(1500+Math.random()*700,2300+Math.random()*500,.07,.035,'triangle')},
   whistle(){if(on())for(let i=0;i<7;i++)tone(2300+(i%2)*160,2350,.07,.12,'square',i*.05)},buzzer(){if(on())for(const f of[185,233,277])tone(f,f,1.1,.16,'sawtooth')},
   tick(){if(on())tone(1250,1250,.06,.1,'square')},
   click(){if(on())tone(620,880,.07,.12,'triangle')},push(){if(on()){tone(110,50,.16,.7);hiss(400,1,.12,.6)}},fire(){if(on())hiss(300,.6,1.1,1.6,'lowpass',0,1800)},green(){if(on()){tone(880,880,.12,.12,'triangle');tone(1320,1320,.2,.12,'triangle',.08)}}};
