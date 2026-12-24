@@ -5,7 +5,7 @@ A basketball game that runs in the browser. Realistic mode (5-on-5, 3-on-3, 1-on
 It is a fan-made game for family fun. It is not commercial, and it is not connected with or endorsed by the NBA, its teams or its players.
 
 - `js/teams.js` holds the team names, colours, players and numbers.
-- `js/logos.js` draws a logo for each team. They are original designs, not the official ones. To use a picture instead, put it in `logos/` and name it in `PICTURES` in `js/teams.js`.
+- `logos/` holds the official team logos, made by `tools/logos.py` from Wikipedia's team articles. If one fails to load, `js/logos.js` draws a spare.
 - Music: put a song in `assets/music/` and name it in `THEME` at the top of `js/music.js`. Players can also choose their own in Options.
 - `js/photos.js` lists the photos on the team and player screens, with their photographers. `tools/photos.py` fetches them from Wikipedia and Wikimedia Commons and writes that file; the credits show in the game under Options.
 - `js/boom.js` draws the explosion when a team scores in Arcade mode. `blast` in `js/main.js` sets how big it is, and `roar` in `js/audio.js` is the crowd.
