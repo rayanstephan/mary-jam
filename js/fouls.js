@@ -4,7 +4,7 @@ const hyp=Math.hypot,rnd=Math.random,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export const FOUL=['Shooting foul','Reaching foul','Blocking foul','Offensive foul'];
 export const fouls={
   // The game is far shorter than a real one, so the limits shrink with it: 3 fouls in the shortest game, 5 in the longest.
-  foulSetup(){this.limit=clamp(2+Math.round(this.cfg.quarter/60),3,6);this.bonusAt=this.cfg.quarter>=180?4:3;this.tf=[0,0]},
+  foulSetup(){this.limit=clamp(2+Math.round(this.cfg.quarter/60),3,6);this.tf=[0,0]},
   pace(){return clamp(this.quiet/42,.12,2)},
   called(by,on,kind){ // writes it down; returns the extra free throws owed
     by.pf++;if(kind!==3)this.tf[by.team]++;this.quiet=0;this.emit('foul',on.id,by.id,kind);if(by.pf<this.limit)return 0;
@@ -13,10 +13,11 @@ export const fouls={
     const bench=this.cfg.teams[by.team].bench||[];if(!by.user&&!by.star&&this.n>1&&this.used[by.team]<bench.length){if(by.pf===this.limit)this.emit('foulout',by.id);by.off=true;return 0}
     if(by.pf===this.limit){this.emit('foulout',by.id,1);return 0}return this.R>1?1:0},
   substitute(){for(const q of this.p)if(q.off){const l=this.cfg.teams[q.team].bench,i=this.used[q.team]++,n=l[i];Object.assign(q,{off:false,name:n.name,num:n.num,h:n.h,s:n.s,pf:0,sk:i+1,hot:0,fire:false});this.emit('sub',q.id)}},
-  // A foul away from a shot: the ball goes to the other side, or free throws once the team has too many this quarter.
+  // A foul away from a shot. A defender's foul always gives two free throws, straight away: there is no team-foul count to
+  // reach first, which made free throws seem to come at the end of a quarter instead of after a foul. An offensive foul gives up the ball.
   common(by,on,kind){
     if(this.arc||this.foul||this.ph!=='play')return false;const b=this.b,extra=this.called(by,on,kind),keep=kind===3?0:Math.max(this.sc,14);on.act='stun';on.t=0;b.x=on.x;b.z=on.z;b.vx=b.vz=0;
-    if(kind!==3&&this.tf[by.team]>=this.bonusAt||extra){const n=(kind!==3&&this.tf[by.team]>=this.bonusAt?2:0)+extra;this.foul={on:on.id,by:by.id,n,t:this.tick};b.st='dead';this.award(n);return true}
+    const n=(kind!==3?2:0)+extra;if(n){this.foul={on:on.id,by:by.id,n,t:this.tick};b.st='dead';this.award(n);return true}
     this.dead(on.team);this.keep=keep;return true},
   // Did reaching for the ball catch the dribbler instead? Mostly from the side away from the ball, or from behind.
   reachFoul(q,h,reach){const p=(q.user?.09*[1,.6,1,1.2][this.R]:.15)*clamp(1.5-reach,.25,1.2)*this.pace();return !this.arc&&rnd()<p&&this.common(q,h,1)},
