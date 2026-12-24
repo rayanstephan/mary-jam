@@ -69,7 +69,7 @@ function tip(k,t){if(tips[k])return;tips[k]=1;const e=$('#tip');e.textContent=t;
 // Contests need one big button, so the others go away; on a computer player's turn it skips ahead.
 function ctPads(g,i){const mineNow=g.ct.by===i,y=g.ct.y,sb=$('[data-act=shoot]'),stb=$('[data-act=steal]'),l=mineNow?y==='dunk'?'Dunk':'Shoot':role==='solo'?'Skip':'Wait';if(sb.textContent!==l)sb.textContent=l;if(stb.textContent!=='Trick')stb.textContent='Trick';
   if(!mineNow){if(role==='solo'&&g.ct.st!=='end')tip('csk',`Watch, or ${kind==='touch'?'tap Skip':'press Space'} to jump to your turn`);return}
-  if(y==='ft')tip('ft',`${kind==='touch'?'Hold Shoot':'Hold Space'} and let go when the bar hits green`);else if(y==='three')tip('c3',`${kind==='touch'?'Hold Shoot':'Hold Space'} and let go on green. The coloured ball is worth 2`);
+  if(y==='ft')tip('ft',`${kind==='touch'?'Hold Shoot':'Hold Space'} and let go when the bar hits green`);else if(y==='three')tip('c3',`${kind==='touch'?'Hold Shoot':'Hold Space'} and let go on green. The blue ball is worth 2`);
   else{tip('cd',`Run at the hoop, ${kind==='touch'?'tap Dunk':'press Space'} to take off, then again when the bar hits green`);if(tips.cd&&g.ct.r>1)tip('cd2',`${kind==='touch'?'Tap Trick':'Press L'} just before you take off for a harder dunk with more points`)}}
 const Q=['','1st','2nd','3rd','4th'];
 function drawHud(g,dt){if(cfg.mode!=='arcade'&&g.tf){const k=g.tf.join();if(drawHud.tf!==k){drawHud.tf=k;const at=cfg.quarter>=180?4:3;[0,1].forEach(i=>{$('#f'+i).textContent=g.tf[i]?`Fouls ${g.tf[i]}`+(g.tf[1-i]>=at?' · Bonus':''):g.tf[1-i]>=at?'Bonus':''})}}

@@ -73,6 +73,6 @@ export const contests={
     for(const b of this.xb){b.t+=dt;for(let i=0;i<4;i++){const h=this.bounce(b,dt/4),s=b.shot,hx=this.hoop(s.team);if(h&1)this.emit('rim');if(s.live&&this.through(b,hx)){s.live=false;s.done=true;b.vx*=.4;b.vz*=.4;this.ctScore(s)}if(s.done&&b.y>RIM-.5&&b.y<RIM&&b.vy<-2.4)b.vy=-2.4;if(b.y<BR){b.y=BR;if(b.vy<-.6){this.emit('bounce',-1,Math.min(9,-b.vy|0));b.vy*=-.72;b.vx*=.84;b.vz*=.84}else b.vy=0}}}
     this.xb=this.xb.filter(b=>b.t<2.9)},
   ctScore(s){const q=this.p[s.by];this.s[s.team]+=s.pts;q.pts+=s.pts;this.emit('score',q.id,s.pts)},
-  ctChance(q){if(this.ph==='ft')return{easy:.45,medium:.65}[this.cfg.level]||clamp(q.s[0]/100,.6,.92);return{easy:.42,medium:.55,hard:.72}[this.cfg.level]||.5},
+  ctChance(q){if(this.ph==='ft')return{easy:.5,medium:.68}[this.cfg.level]||clamp(q.s[0]/100,.6,.92);return{easy:.42,medium:.55,hard:.72}[this.cfg.level]||.5},
   ctSnap(){const C=this.ct;return{y:C.type,by:C.by,g:C.gone?1:0,r:1+(C.k/C.order.length|0),n:C.rounds,a:C.rack,l:C.ball,st:C.st,x:this.xb.map(b=>[+b.x.toFixed(2),+b.y.toFixed(2),+b.z.toFixed(2),b.shot.pts===2?1:0])}}
 };

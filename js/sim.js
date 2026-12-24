@@ -128,7 +128,7 @@ export class Sim{
     q.act='shoot';q.vx*=.5;q.vz*=.5;const[o,od]=this.near(q,1-q.team);if(o&&o.jf&&o.act==='jump'&&od<1.2)this.fouled(o,q,.5); // caught in the air by a pump fake
   }
   chance(q,d,kind,err){ // probability the shot goes in
-    const[o,od]=this.near(q,1-q.team);const three=this.is3(q);let p;if(this.ct&&!q.user&&(this.ct.type==='three'||this.ph==='ft'))return this.ctChance(q);
+    const[o,od]=this.near(q,1-q.team);const three=this.is3(q);let p;if(this.ct&&!q.user&&this.ct.type==='three')return this.ctChance(q);
     if(kind==='layup')p=.62+q.s[1]*.0032;else p=three?clamp(.2+q.s[0]*.0033-(d-7.2)*.045,.02,.6):.3+Math.max(q.s[0],q.s[1])*.0033-d*.012;
     let c=0;if(o&&od<2.1){c=(2.1-od)/2.1*(.28+o.s[2]*.0022);if(o.act==='jump')c*=1.5}
     p*=1-c*(kind==='layup'?.55:.8);q.con=c;
@@ -139,7 +139,7 @@ export class Sim{
   }
   is3(q){const hx=this.hoop(q.team);return Math.abs(q.z)>6.7&&Math.abs(q.x)>HL-4.27||hyp(hx-q.x,q.z)>7.24}
   release(q,kind,err){
-    const b=this.b,hx=this.hoop(q.team),d=hyp(hx-q.x,q.z);q.green=0;const F=kind==='ft'&&this.ft;if(F)q.con=0;const p=F?this.ftChance(q,err):this.chance(q,d,kind,err),make=rnd()<p,fx=Math.sin(q.f),fz=Math.cos(q.f);
+    const b=this.b,hx=this.hoop(q.team),d=hyp(hx-q.x,q.z);q.green=0;const F=kind==='ft'&&this.ft;if(F)q.con=0;const p=F?(this.ct&&this.ct.type==='ft'&&!q.user?this.ctChance(q):this.ftChance(q,err)):this.chance(q,d,kind,err),make=rnd()<p,fx=Math.sin(q.f),fz=Math.cos(q.f);
     b.x=q.x+fx*.3;b.z=q.z+fz*.3;b.y=q.h*(kind==='layup'?1.52:1.42);b.st='shot';b.t=0;b.shot={by:q.id,team:q.team,pts:F?1:this.ct&&this.ct.type==='three'?(this.ct.ball===4?2:1):this.is3(q)?3:2,make,live:true,kind,d};
     if(F){F.t=0;if(++F.i<F.n)F.st=2;else{this.ft=null;this.ph='play';if(this.ct&&this.ct.type==='ft'){this.ph='ct';this.ct.t=0}}} // the last one is live, so everyone can go for the rebound
     this.aim(b,hx,make,kind,err,q.con||0,d);
