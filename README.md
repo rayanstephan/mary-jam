@@ -25,3 +25,5 @@ It is a fan-made game for family fun. It is not commercial, and it is not connec
 - Commentary: recorded with the Kokoro 82M text-to-speech model (Apache 2.0). Lines are matched by player name, so after renaming a player in `js/teams.js`, record that player again; until then the commentators leave the name out.
 
 - Before pushing, run `python3 tools/stamp.py` so players get the new files straight away.
+
+Arena: the crowd pictures (assets/crowd.webp, crowdm.webp) were made from MakeHuman people and clothes (CC0), and the floor's grain (assets/maple.webp) from Poly Haven's white_maple_veneer (CC0). The bowl, seats, suites and roof are built in js/bowl.js.
