@@ -2,11 +2,12 @@
 // `practice` is mixed into the Sim, with this.pr holding what it needs. `Guide` is the card that teaches one move at a time.
 const RIM=3.05,HX=12.725,hyp=Math.hypot;
 export const practice={
-  practiceSetup(){this.pr={made:0,row:0,shot:null,t:0,ask:false};this.R=Math.min(this.R,2);this.ph='play';this.pos=0;const q=this.p[0];q.x=HX-6.2;q.z=0;q.f=Math.PI/2;this.hold(q);this.practiceClock()},
+  practiceSetup(){this.pr={side:1,made:0,row:0,shot:null,t:0,ask:false};this.R=Math.min(this.R,2);this.ph='play';this.pos=0;const q=this.p[0];q.x=HX-6.2;q.z=0;q.f=Math.PI/2;this.hold(q);this.practiceClock()},
   // The clocks never run down.
   practiceClock(){this.clock=600;this.sc=24;this.ph='play'},
   practiceStep(dt){
     const P=this.pr,b=this.b,q=this.p[0],u=q.user&&this.users[q.user],s=b.shot;this.practiceClock();
+    if(b.st==='held'&&!q.act&&q.x*P.side<-.15)P.side=-P.side; // you shoot at the hoop in the half you are in; it never changes during a shot
     if(b.st==='shot'&&s&&s!==P.shot&&!s.seen){P.shot=s;s.seen=true}
     if(P.shot){if(P.shot.done){P.made++;P.row++;P.shot=null}else if(b.shot!==P.shot||b.st!=='shot'){P.shot=null;P.row=0;if(!q.fire)q.hot=0}}
     if(b.st==='held'||b.st==='pass'){P.t=0;P.ask=false;return}
