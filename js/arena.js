@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {HL,HW,HX,RIM,RR} from './sim.js';
 import {Player,poseStill,drawEmblem} from './characters.js';
+import {dress} from './dressing.js';
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const tex=(c,srgb=true)=>{const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=16;return t};
 let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -33,7 +34,7 @@ function crowdAtlas(ren,home){ // photographs of the real player models, dressed
     for(let row=0;row<2;row++){const cheer=row===1;poseStill(p,cheer?(i%3?'cheer':'jump'):(i%4===1?'pass':'idle'),cheer?(i%3?14+i%5*2:14):i*5);p.root.rotation.y=(R()-.5)*.8;p.root.position.y=cheer?-.14:-.02;p.root.updateMatrixWorld(true);const cx=i%nx,cy=(i/nx|0)*2+row;rt.viewport.set(cx*cw,cy*ch,cw,ch);rt.scissor.set(cx*cw,cy*ch,cw,ch);rt.scissorTest=true;ren.setRenderTarget(rt);ren.clearDepth();ren.render(s,cam)}
     s.remove(p.root);p.dispose()}
   ren.setRenderTarget(null);ren.autoClear=true;ren.toneMapping=tm;ren.setClearColor(old,oa);return{tex:rt.texture,nx,ny,rt}}
-export function buildArena(ren,scene,home,away,img,hi){
+export function buildArena(ren,scene,home,away,img,hi,img2){
   const g=new T.Group();scene.add(g);const u={time:{value:0},hype:{value:0}};const M=o=>new T.MeshStandardMaterial(o);
   const[ft,fr]=floorTextures(home,img,hi?4096:2048);const floor=new T.Mesh(new T.PlaneGeometry(FX*2,FZ*2),M({map:ft,roughnessMap:fr,roughness:.95,metalness:0,envMapIntensity:.4}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);
   const under=new T.Mesh(new T.PlaneGeometry(90,70),M({color:'#0c0d12',roughness:.9}));under.rotation.x=-Math.PI/2;under.position.y=-.03;under.receiveShadow=true;g.add(under);
@@ -57,7 +58,7 @@ export function buildArena(ren,scene,home,away,img,hi){
   // The near side is only there for cameras inside the court (replays, contests, the free camera); the usual camera sits in it.
   const near=new T.Group(),nseats=[];near.visible=false;g.add(near);step(33,0,10.6,Math.PI,near,nseats);
   const at=crowdAtlas(ren,home),qg=new T.PlaneGeometry(.92,1.38);qg.translate(0,.62,0);const cm=new T.MeshBasicMaterial({map:at.tex,alphaTest:.5,side:T.DoubleSide});
-  cm.onBeforeCompile=s=>{s.uniforms.time=u.time;s.uniforms.hype=u.hype;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 inf;uniform float time,hype;varying float shade;').replace('#include <uv_vertex>',`float up=step(inf.z,hype);vMapUv=(uv*.94+.03+vec2(inf.x,inf.y+up))/vec2(${at.nx}.,${at.ny}.);shade=inf.w;`).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=up*max(0.,sin(time*(8.+inf.z*4.)+inf.x*3.+inf.z*40.))*.22+sin(time*1.3+inf.z*30.)*.012;');
+  cm.onBeforeCompile=s=>{s.uniforms.time=u.time;s.uniforms.hype=u.hype;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 inf;uniform float time,hype;varying float shade;').replace('#include <uv_vertex>',`float up=step(inf.z,hype*(.82+.4*max(0.,sin(instanceMatrix[3].x*.24+instanceMatrix[3].z*.2-time*3.2))));vMapUv=(uv*.94+.03+vec2(inf.x,inf.y+up))/vec2(${at.nx}.,${at.ny}.);shade=inf.w;`).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=up*max(0.,sin(time*(8.+inf.z*4.)+inf.x*3.+inf.z*40.))*.22+sin(time*1.3+inf.z*30.)*.012;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float shade;').replace('#include <opaque_fragment>','outgoingLight*=shade*mix(vec3(.78,.86,1.12),vec3(1.05,.95,.8),clamp(shade*1.2,0.,1.));\n#include <opaque_fragment>')};
   const fans=(seats,to,qg)=>{const im=new T.InstancedMesh(qg,cm,seats.length),inf=new Float32Array(seats.length*4),o=new T.Object3D();seats.forEach((s,i)=>{o.position.set(s[0],s[1]+.02,s[2]);o.rotation.y=s[3];const k=.92+R()*.14;o.scale.set(R()<.5?-k:k,k,k);o.updateMatrix();im.setMatrixAt(i,o.matrix);const f=R()*32|0;inf.set([f%16,(f/16|0)*2,.12+R()*.95,(.5-.019*s[4])*(.7+R()*.5)],i*4)});qg.setAttribute('inf',new T.InstancedBufferAttribute(inf,4));im.frustumCulled=false;to.add(im)};fans(far,g,qg);fans(nseats,near,qg.clone());
   // LED boards
@@ -75,12 +76,12 @@ export function buildArena(ren,scene,home,away,img,hi){
   const es=new T.Scene();es.background=new T.Color('#0b0d14');const em=(c,k)=>new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide});const eb=(w,h,x,y,z,rx,ry,m)=>{const q=new T.Mesh(new T.PlaneGeometry(w,h),m);q.position.set(x,y,z);q.rotation.set(rx,ry,0);es.add(q)};
   eb(60,40,0,-2,0,-Math.PI/2,0,em('#b07a45',.55));for(let i=-3;i<=3;i++)for(const z of[-6,0,6])eb(3,1.1,i*4.6,12,z,Math.PI/2,0,em('#fff6e8',14));eb(60,8,0,3,-18,0,0,em('#3a3f55',.8));eb(60,8,0,3,18,0,0,em('#3a3f55',.8));eb(60,1.2,0,1,-17,0,0,em(home.c1,2));
   const pm=new T.PMREMGenerator(ren),env=pm.fromScene(es,.03);scene.environment=env.texture;scene.environmentIntensity=.62;scene.fog=new T.Fog('#07080d',30,75);scene.background=new T.Color('#05060a');
-  let hypeT=0;
-  return{group:g,floor,nets,near,hype(v){hypeT=Math.max(hypeT,v)},swish(d,p=1){const n=nets.find(n=>n.d===d);if(n)n.a=p},
-    update(dt,t,sc){sc=Math.ceil(sc);u.time.value=t;hypeT=Math.max(.13,hypeT-dt*.42);u.hype.value+=(Math.min(1.1,hypeT)-u.hype.value)*Math.min(1,dt*7);lt.offset.x=(t*.02)%1;
+  const extra=dress(ren,g,home,away,[img,img2],u);let hypeT=0;
+  return{group:g,floor,nets,near,score:extra.score,joy:extra.joy,flash:extra.flash,hype(v){hypeT=Math.max(hypeT,v)},swish(d,p=1){const n=nets.find(n=>n.d===d);if(n)n.a=p},
+    update(dt,t,sc){extra.update(dt);sc=Math.ceil(sc);u.time.value=t;hypeT=Math.max(.13,hypeT-dt*.42);u.hype.value+=(Math.min(1.1,hypeT)-u.hype.value)*Math.min(1,dt*7);lt.offset.x=(t*.02)%1;
       for(const n of nets){n.a=Math.max(0,n.a-dt*1.5);const p=n.g.attributes.position,s=n.a;let k=0;for(let r=0;r<=n.rows;r++){const v=r/n.rows,rad=RR*(1-.42*Math.pow(v,.8))+Math.sin(s*9+v*5)*.05*s*v,y=-.45*v+Math.max(0,s-.5)*Math.sin(s*14)*.16*v*v;for(let i=0;i<n.seg;i++){const a=(i+(r%2)*.5)/n.seg*Math.PI*2;p.setXYZ(k++,Math.cos(a)*rad+Math.sin(t*1.7+v)*.006*v,y,Math.sin(a)*rad)}}p.needsUpdate=true;
         const c=n.clock;if(c[2]!==sc){c[2]=sc;c[0].fillStyle='#050505';c[0].fillRect(0,0,128,96);c[0].fillStyle='#ff3b1f';c[0].font='900 84px "Arial Narrow",Arial,sans-serif';c[0].textAlign='center';c[0].textBaseline='middle';if(sc>=0)c[0].fillText(sc,64,52);c[1].needsUpdate=true}}},
-    dispose(){scene.remove(g);g.traverse(o=>{o.geometry&&o.geometry.dispose();for(const m of[o.material].flat())if(m){m.map&&m.map.dispose();m.dispose()}});at.rt.dispose();env.dispose();pm.dispose()}}}
+    dispose(){scene.remove(g);g.traverse(o=>{o.geometry&&o.geometry.dispose();for(const m of[o.material].flat())if(m){m.map&&m.map.dispose();m.dispose()}});at.rt.dispose();extra.dispose();env.dispose();pm.dispose()}}}
 export function makeBall(){const[c,x]=cv(1024,512);x.fillStyle='#c8602a';x.fillRect(0,0,1024,512);seed=5;for(let i=0;i<26000;i++){x.fillStyle=R()<.5?'rgba(90,35,10,.35)':'rgba(255,170,110,.22)';x.beginPath();x.arc(R()*1024,R()*512,1.5,0,7);x.fill()}
   x.strokeStyle='#17100c';x.lineWidth=9;x.beginPath();x.moveTo(0,256);x.lineTo(1024,256);for(const u of[0,512,1024]){x.moveTo(u,0);x.lineTo(u,512)}x.stroke();for(const u of[256,768]){x.beginPath();for(let i=0;i<=60;i++){const a=i/60*Math.PI*2;x.lineTo(u+Math.sin(a)*120,256+Math.cos(a)*165)}x.stroke()}
   const m=new T.Mesh(new T.SphereGeometry(.12,40,28),new T.MeshStandardMaterial({map:tex(c),roughness:.62,envMapIntensity:.8}));m.castShadow=true;return m}
