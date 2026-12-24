@@ -77,7 +77,7 @@ export class Player{
   dispose(){this.uni.dispose();this.root.traverse(o=>o.material&&o.material.dispose());this.sk.dispose()}
   // Players lean into a push-off, back when braking and inward on a cut, from how their speed is changing.
   leaning(vx,vz,f,dt){const k=1-Math.exp(-dt*14),ox=this.lvx||0,oz=this.lvz||0,big=Math.hypot(vx,vz)>16;this.lvx=big?0:ox+(vx-ox)*k;this.lvz=big?0:oz+(vz-oz)*k;const ax=big?0:(this.lvx-ox)/dt,az=big?0:(this.lvz-oz)/dt,j=1-Math.exp(-dt*9),lim=v=>Math.max(-.24,Math.min(.24,v));
-    this.lf=(this.lf||0)+(lim((ax*Math.sin(f)+az*Math.cos(f))*.008)-(this.lf||0))*j;this.lr=(this.lr||0)+(lim((ax*Math.cos(f)-az*Math.sin(f))*.008)-(this.lr||0))*j}
+    this.lf=(this.lf||0)+(lim((ax*Math.sin(f)+az*Math.cos(f))*.012)-(this.lf||0))*j;this.lr=(this.lr||0)+(lim((ax*Math.cos(f)-az*Math.sin(f))*.012)-(this.lr||0))*j}
   // q: {x,z,y,f,act,t,k,dur,tb,hung,hd} ; c: {ball:Vector3 of ball, holding, dr, defending, hoopX, arcade, big}
   update(q,c,dt){
     const o=this.o;if(this.px!==null&&dt>0){const vx=(q.x-this.px)/dt,vz=(q.z-this.pz)/dt,s=Math.min(11,Math.hypot(vx,vz)),k=1-Math.exp(-dt*12),far=Math.hypot(vx,vz)>16;this.vx=far?0:vx;this.vz=far?0:vz;if(far){mvReset(this.fl);this.mover.fresh=true}this.sp+=(s-this.sp)*k;this.leaning(vx,vz,q.f,dt);const fw=vx*Math.sin(q.f)+vz*Math.cos(q.f),sd=vx*Math.cos(q.f)-vz*Math.sin(q.f);this.mv+=(fw-this.mv)*k;this.side+=(sd-this.side)*k}this.px=q.x;this.pz=q.z;
