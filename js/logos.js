@@ -44,7 +44,7 @@ const SHAPES={
 const pics={};
 // Draws a team's logo centred on x,y inside a circle of radius r. img, if given, is drawn instead.
 export function drawEmblem(c,x,y,r,t,img){c.save();c.translate(x,y);if(img){c.imageSmoothingQuality='high';const s=Math.min(2*r/img.width,2*r/img.height);c.drawImage(img,-img.width*s/2,-img.height*s/2,img.width*s,img.height*s);c.restore();return}
-  const[shape,size,turn,d]=LOGOS[t.id]||LOGOS.GSW,fill=(k,col)=>{c.fillStyle=col;c.beginPath();SHAPES[shape](c,r*k);c.fill()};
+  const[shape,size,turn,d]=LOGOS[t.id]||['round',.8,0,''],fill=(k,col)=>{c.fillStyle=col;c.beginPath();SHAPES[shape](c,r*k);c.fill()};
   const pic=on(t.c1,.35,t.c2,t.c3),name=r>=60; // small logos leave out the name so the picture stays clear
   fill(1,'#ffffff');fill(.965,t.c1);fill(.9,pic);fill(.855,t.c1);
   c.save();c.beginPath();SHAPES[shape](c,r*.855);c.clip();const g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(.5,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.22)');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore();

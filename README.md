@@ -2,9 +2,9 @@
 
 A basketball game that runs in the browser. Realistic mode (5-on-5, 3-on-3, 1-on-1) and Arcade mode (2-on-2), on your own or with friends using a four-letter game code.
 
-It is a fan-made game for family fun. It is not commercial, and it is not connected with or endorsed by the NBA, its teams or its players.
+It is a fan-made game for family fun. It is not commercial, and it is not connected with or endorsed by the NBA, its teams or its players, nor with Australia's NBL.
 
-- `js/teams.js` holds the team names, colours, players and numbers.
+- `js/teams.js` holds the NBA and NBL (Australia) teams: names, colours, players and numbers. `js/looks-nbl.js` holds what the NBL players look like.
 - `logos/` holds the official team logos, made by `tools/logos.py` from Wikipedia's team articles. If one fails to load, `js/logos.js` draws a spare.
 - Music: put a song in `assets/music/` and name it in `THEME` at the top of `js/music.js`. Players can also choose their own in Options.
 - `js/photos.js` lists the photos on the team and player screens, with their photographers. `tools/photos.py` fetches them from Wikipedia and Wikimedia Commons and writes that file; the credits show in the game under Options.
