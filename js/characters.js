@@ -87,11 +87,12 @@ export class Player{
     {const vx=this.vx||0,vz=this.vz||0,s=Math.hypot(vx,vz);let tw=0;if(c.defending&&!act&&sp>2&&s>1.8){let b=(Math.atan2(vx,vz)-q.f)%(2*Math.PI);if(b>Math.PI)b-=2*Math.PI;if(b<-Math.PI)b+=2*Math.PI;const e=Math.abs(b)>2.6?Math.sign(this.tw)||Math.sign(b):Math.sign(b);if(Math.abs(b)>1.75){tw=(Math.abs(b)>2.6&&Math.sign(b)!==e?b+2*Math.PI*e:b)-e*1.65}tw=Math.max(-1.6,Math.min(1.6,tw))*ease((sp-2)/1.2)}
       this.tw=(this.tw||0)+Math.max(-7*dt,Math.min(7*dt,(act?0:tw)-(this.tw||0)))}const face=q.f+this.tw;
     mo.sense(this.vx||0,this.vz||0,face,Sm,dt);
-    const own=act==='shoot'||act==='layup'||act==='jump'||act==='dunk'||act==='fall'||act==='stun'||act==='cheer'; // these have their own pose; everything else is the motion library
-    if(act==='spin'){src='spin';turn=mo.spin(q.t/DRIBBLE.spin,this.sd,o,this.spins|0)}else if(own){src=act;mo.fresh=true}else mo.step(c.holding?'b':c.defending?'d':'f',q.hd<0?-1:1,dt,o);
+    const own=act==='shoot'||act==='layup'||act==='jump'||act==='dunk'||act==='fall'||act==='stun'||act==='cheer'||act==='fake'; // these have their own pose; everything else is the motion library
+    if(act==='spin'){src='spin';turn=mo.spin(q.t/DRIBBLE.spin,this.sd,o,this.spins|0)}else if(own){src=act;mo.fresh=true}else mo.step(c.holding&&!q.nod?'b':c.defending?'d':'f',q.hd<0?-1:1,dt,o);
     let ikR=0,ikL=0,spin=0,flip=0,tilt=0,yo=0;const TR=v5,TL=v6,fx=Math.sin(face+turn),fz=Math.cos(face+turn),H=this.pl.h,loc=(v,r,u,f)=>v.set(q.x+fx*f-fz*r,q.y+u,q.z+fz*f+fx*r); // r = to the player's right
     const full=(clip,f)=>{sampleInto(clip,f,o,false)};
     if(act==='shoot')full('shoot',4+q.t*30*.96);
+    else if(act==='fake')full('shoot',4+Math.min(q.t,Math.max(0,.4-q.t))*30*1.5);
     else if(act==='layup'){full('layup',19+q.t*30*.98);const y=o[NB*4+1],R=AM.refHip;if(y>R)o[NB*4+1]=R+(y-R)*.55}
     else if(act==='jump'){full('jump',2+q.t*30);const w=ease((q.t-.04)/.24)*ease((.9-q.t)/.25);ikR=w;ikL=w;loc(TR,.16,H*1.33+o[NB*4+1]*.45*this.scale-.35,.25);loc(TL,-.16,H*1.33+o[NB*4+1]*.45*this.scale-.35,.25)}
     else if(act==='dunk'){const s=Math.min(1,q.t/(q.dur||.8));full('layup',s<.12?26+s*30:36+s*4);o[NB*4+1]=AM.refHip*.98;const A=ease(s*3);const kind=q.k;if(c.arcade){if(kind===1)spin=ease(s)*Math.PI*2;if(kind===2)flip=ease((s-.08)/.8)*Math.PI*2;if(kind===4)spin=-ease(s)*Math.PI*4}
@@ -122,14 +123,16 @@ export class Player{
     this.feet(dt,q.y>.02||tilt||flip?0:src==='run'||src==='spin'?mo.down:src==='shoot'||src==='stun'||src==='cheer'?-1:0,q.y>.02||tilt||flip);
     // hands
     this.ballY=null;
-    if(c.holding&&(act===''||act==='steal'||mv)){const u=((c.dr%1)+1)%1,run=ease(sp/4),yT=H*(.47+.05*run),bh=.12,a=Math.abs(2*u-1),swap=1-Math.min(1,Math.abs(hs)),y=(bh+(yT-bh)*Math.pow(a,.75))*(1-swap)+(bh+.1+(act==='back'?.25:0))*swap,br=(.3+.04*run)*hs,bf=(.34+.16*run)*(1-swap)+(act==='back'?-.3:.42)*swap;c.out.set(q.x+fx*bf-fz*br,y,q.z+fz*bf+fx*br);
+    if(c.holding&&q.nod&&(act===''||act==='steal')){ // the dribble is over, or a throw-in: the ball is held in both hands
+      const b=c.out;loc(b,.05*hs,H*.66,.3);if(this.lastBall&&dt>0){const k=1-Math.exp(-dt*16);b.lerpVectors(this.lastBall,b,k)}(this.lastBall||=V()).copy(b);this.ballY=0;TR.set(b.x-fz*.12,b.y,b.z+fx*.12);TL.set(b.x+fz*.12,b.y,b.z-fx*.12);ikR=ikL=1}
+    else if(c.holding&&(act===''||act==='steal'||mv)){const u=((c.dr%1)+1)%1,run=ease(sp/4),yT=H*(.47+.05*run),bh=.12,a=Math.abs(2*u-1),swap=1-Math.min(1,Math.abs(hs)),y=(bh+(yT-bh)*Math.pow(a,.75))*(1-swap)+(bh+.1+(act==='back'?.25:0))*swap,br=(.3+.04*run)*hs,bf=(.34+.16*run)*(1-swap)+(act==='back'?-.3:.42)*swap;c.out.set(q.x+fx*bf-fz*br,y,q.z+fz*bf+fx*br);
       const hy=Math.max(y,yT*.74)+.1,wr=ease(hs*1.6+.3),wl=ease(-hs*1.6+.3);loc(TR,br,hy,bf-.06);loc(TL,br,hy,bf-.06);ikR=wr;ikL=wl;if(sp<3||mv){if(wr<.5){this.reach('R',loc(v4.clone(),.34,H*.55,.28),.7*(1-wr))}else this.reach('L',loc(v4.clone(),-.34,H*.55,.28),.7*(1-wl))}}
-    const pre=(act==='shoot'&&q.t<.3||act==='layup'&&q.t<.4)&&c.holding;
+    const pre=(act==='shoot'&&q.t<.3||act==='fake'||act==='layup'&&q.t<.4)&&c.holding;
     if(ikR>0)this.reach('R',TR,ikR);if(ikL>0)this.reach('L',TL,ikL);
     // no arm moves faster than a person could swing it, so catching the ball or being bumped never makes one snap
     {const A=this.arms||=['uarmR','larmR','uarmL','larmL'].map(n=>({b:this.bones[B[n]],q:null})),m=Math.max(.05,dt*(act==='shoot'||act==='dunk'?22:17));for(const a of A){if(a.q&&!far0(dt)){const d=a.q.angleTo(a.b.quaternion);if(d>m){a.b.quaternion.copy(a.q.slerp(a.b.quaternion,m/d));a.b.updateMatrixWorld(true)}}(a.q||=Q()).copy(a.b.quaternion)}}
     this.tip('R',this.handR);this.tip('L',this.handL);
-    if(c.holding&&act&&act!=='steal'&&!mv){if(act==='dunk'&&!(q.k===0||q.k===2)||act==='layup'&&q.t>.42)c.out.copy(this.handR);else c.out.copy(this.handR).add(this.handL).multiplyScalar(.5);if(act==='shoot'&&q.t>.3)c.out.y+=.08;else if(act==='dunk'||act==='layup')c.out.y+=.08;if(q.t<.22&&this.lastBall)c.out.lerpVectors(this.lastBall,c.out,ease(q.t/.22));
+    if(this.ballY===0){}else if(c.holding&&act&&act!=='steal'&&!mv){if(act==='dunk'&&!(q.k===0||q.k===2)||act==='layup'&&q.t>.42)c.out.copy(this.handR);else c.out.copy(this.handR).add(this.handL).multiplyScalar(.5);if(act==='shoot'&&q.t>.3)c.out.y+=.08;else if(act==='dunk'||act==='layup')c.out.y+=.08;if(q.t<.22&&this.lastBall)c.out.lerpVectors(this.lastBall,c.out,ease(q.t/.22));
       if(pre){this.reach('R',v5.set(c.out.x-fz*.12,c.out.y-.03,c.out.z+fx*.12),.8);this.reach('L',v6.set(c.out.x+fz*.12,c.out.y-.03,c.out.z-fx*.12),.8)}}
     else if(c.holding)(this.lastBall||=V()).copy(c.out);
   }

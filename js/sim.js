@@ -19,7 +19,7 @@ export class Sim{
   }
   emit(type,a=-1,b=0){this.ev.push([++this.evn,type,a,b]);if(this.ev.length>10)this.ev.shift()}
   hoop(team){return team?-HX:HX}
-  addUser(uid,team,lock,want){const c=this.p.filter(q=>q.team===team&&!q.user);const q=c.find(q=>want==='star'&&q.star)||c.find(q=>!q.star||c.length===1)||c[0];if(!q)return null;q.user=uid;this.users[uid]={uid,team,lock,home:q.id,prev:null};return q}
+  addUser(uid,team,lock,want){const c=this.p.filter(q=>q.team===team&&!q.user);const q=c.find(q=>want==='star'&&q.star)||c.find(q=>!q.star||c.length===1)||c[0];if(!q)return null;q.user=uid;this.users[uid]={uid,team,lock,home:q.id,prev:null};if(this.tip&&this.tip.t<.5)this.tipOff();return q} // people take the jump ball themselves
   dropUser(uid){this.p.forEach(q=>q.user===uid&&(q.user=null));delete this.users[uid]}
   setup(team,centre){ // give the ball to `team`: a tip-off from the centre, or an inbound from wherever the ball went dead
     this.pos=team;this.sc=24;this.front=false;this.t8=0;const d=team?-1:1,b=this.b;
@@ -37,7 +37,7 @@ export class Sim{
   step(dt,inp){
     this.tick++;this.dr+=dt*1.75;const b=this.b;b.t+=dt;
     if(this.ph==='over')return;
-    if(this.ph==='ft')this.line(dt);else if(this.tip||this.thr){}else if(this.ph!=='play'){this.pt-=dt;if(this.pt<=0){if(this.ph==='score')this.again(1-this.pos,-(this.pos?1:-1)*HL,this.b.z);else if(this.ph==='foul')this.lineUp();else if(this.ph==='dead')this.again(this.next,this.spot[0],this.spot[1]);else if(this.ph==='quarter'){this.q++;this.clock=this.q>4?60:this.cfg.quarter;this.emit('quarter',-1,this.q);if(this.q>4)this.tipOff();else if(!this.arc&&this.n>1)this.throwIn(this.q%2?0:1,0,-HW);else{this.setup(this.q%2?0:1,true);this.ph='tip';this.pt=1.2}}else{this.ph='play';this.emit('start')}}}
+    if(this.ph!=='tip')this.tip=null;if(this.ph!=='inb')this.thr=null;if(this.ph==='ft')this.line(dt);else if(this.tip||this.thr){}else if(this.ph!=='play'){this.pt-=dt;if(this.pt<=0){if(this.ph==='score')this.again(1-this.pos,-(this.pos?1:-1)*HL,this.b.z);else if(this.ph==='foul')this.lineUp();else if(this.ph==='dead')this.again(this.next,this.spot[0],this.spot[1]);else if(this.ph==='quarter'){this.q++;this.clock=this.q>4?60:this.cfg.quarter;this.emit('quarter',-1,this.q);if(this.q>4)this.tipOff();else if(!this.arc&&this.n>1)this.throwIn(this.q%2?0:1,0,-HW);else{this.setup(this.q%2?0:1,true);this.ph='tip';this.pt=1.2}}else{this.ph='play';this.emit('start')}}}
     else{const free=b.shot&&b.shot.kind==='ft';this.quiet+=dt;if(!this.foul&&!free)this.clock-=dt; // the clock stops for a foul, and until a free throw is over
       if(!this.foul&&(b.st==='held'||b.st==='pass')){this.sc=Math.max(0,this.sc-dt);if(this.sc<=0&&b.st==='held'&&!SHOOTING.includes(this.p[b.h].act)){this.emit('violation');this.dead(1-this.pos)}} // a shot already started still counts
       if(this.foul)this.settle();else if(this.clock<=0&&b.st!=='shot'&&this.ph==='play'){this.clock=0;this.emit('buzzer');if(this.q>=4&&this.s[0]!==this.s[1]){this.ph='over';this.emit('over',this.s[0]>this.s[1]?0:1);this.p.forEach(q=>{if(q.team===(this.s[0]>this.s[1]?0:1)){q.act='cheer';q.t=0}});return}this.ph='quarter';this.pt=2.6}}
@@ -233,7 +233,7 @@ export class Sim{
       if(foe&&close>4.2&&this.ph==='play'){const h=b.st==='held'?p[b.h]:null;this.emit('bump',a.id,c.id);for(const[q,k]of[[a,ka],[c,kc]])if(!q.act&&q!==h&&!q.user&&k>.42&&rnd()<.5){q.act='stun';q.t=.2}}}}}
   brain(q,dt,has,assist){
     const b=this.b,A=q.ai,ohx=this.hoop(q.team),dir=Math.sign(ohx);A.t-=dt;const go=(x,z,t,slow=.6)=>{const dx=x-q.x,dz=z-q.z,d=hyp(dx,dz);if(d<.12)return[0,0,false];const k=Math.min(1,d/slow);return[dx/d*k,dz/d*k,t]};
-    const T=this.thr;if(T&&q.id===T.rc&&this.pos===q.team){const[x,z]=this.throwSpot(q);return go(x,z,false,1)}
+    const T=this.thr;if(T&&q.id===T.by)return[0,0,false];if(T&&q.id===T.rc&&this.pos===q.team){const[x,z]=this.throwSpot(q);return go(x,z,false,1)}
     if(this.ph==='score'||this.ph==='dead'||T&&T.x*(this.pos?-1:1)<3){const off=T?this.pos:this.ph==='score'?1-this.pos:this.next;const s=SPOTS[this.n][q.slot];if(q.team===off)return q.id!==this.inb?go(-dir*2+dir*q.slot*2,s[1],false,2):this.ph==='score'?go(-dir*(HL-1.5),clamp(b.z,-1.2,1.2),true,.8):go(clamp(b.x,-HL+.6,HL-.6),clamp(b.z,-HW+.6,HW-.6),false,.8);return go(-dir*(HX-(s[0]*.6+2.2)),s[1]*.6,true,2)}
     if(this.ph!=='play'&&!T)return[0,0,false];
     if(b.st==='loose'||b.st==='shot'){const sh=b.st==='shot'?b.shot:null,read=sh&&b.t>.3&&!sh.make&&sh.lx!=null,hx=sh?this.hoop(sh.team):0,sg=Math.sign(hx);

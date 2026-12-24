@@ -36,6 +36,7 @@ export const on={
   rim(){clearTimeout(missT);if(chance(.4))missT=setTimeout(()=>say(0,any('miss')),1000)},
   foul(pl){clearTimeout(missT);say(3,foul(pl&&pl.star&&her(pl)?'mf':'f'))},and1(){say(4,foul('a'))},
   out(){say(1,any('out'))},shotclock(){say(2,any('sc'))},
+  viol(k){say(2,foul('v'+k+'_'))}, // recorded in fouls_r; nothing is said while a line is missing
   quarter(q){say(4,any(q>4?'ot':'q'+q))},
   over(won){hush();say(5,any(won?'win':'lose'),any('cw'))}};
 export const state=()=>({m,ids,packs:Object.keys(packs).filter(got),now:now&&{pri:now.pri,n:now.src.length,end:now.end}});

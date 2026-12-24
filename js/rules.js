@@ -23,12 +23,12 @@ export const rules={
     const b=this.b;this.pos=team;this.sc=24;this.front=false;this.t8=0;if(Math.abs(x)>HL-.4){x=Math.sign(x)*(HL+.5);z=Math.abs(z)<1.3?1.3*(z<0?-1:1):clamp(z,-HW+1,HW-1)}else{x=clamp(x,-HL+1,HL-1);z=Math.sign(z||1)*(HW+.45)}
     let by=null,bd=1e9;for(const q of this.p)if(q.team===team){const d=hyp(q.x-x,q.z-z)+(q.user?40:0)+(q.act==='fall'?5:0);if(d<bd){bd=d;by=q}}
     for(const q of this.p){if(q.act!=='dunk'||q.hung){q.act='';q.t=0;q.vy=0}q.key=0;q.nod=0}
-    const rc=this.p.filter(q=>q.team===team&&q!==by).sort((a,c)=>(a.user?0:1)-(c.user?0:1)||a.slot-c.slot)[0];this.inb=by.id;this.thr={by:by.id,x,z,t:0,r:0,rc:rc.id};this.ph='inb';this.pt=9;this.toss(by);by.nod=1},
+    const rc=this.p.filter(q=>q.team===team&&q!==by).sort((a,c)=>(a.user?1:0)-(c.user?1:0)||a.slot-c.slot)[0];this.inb=by.id;this.thr={by:by.id,x,z,t:0,r:0,rc:rc.id};this.ph='inb';this.pt=9;this.toss(by);by.nod=1},
   inbound(dt){
     const T=this.thr,q=this.p[T.by],b=this.b,has=b.st==='held'&&b.h===q.id,u=q.user&&this.users[q.user];T.t+=dt;q.nod=1;
     if(T.t>4.5&&(!has||T.r===0)){q.x=T.x;q.z=T.z;q.y=0;q.act='';this.hold(q);q.nod=1;T.r=.01}
     if(!has||hyp(T.x-q.x,T.z-q.z)>.4)return;T.r+=dt;if(T.r<.45)return;
-    let best=null,bs=-9;for(const o of this.p)if(o.team===q.team&&o!==q&&o.act!=='fall'){const d=hyp(o.x-q.x,o.z-q.z),[,op]=this.near(o,1-q.team),s=Math.min(op,2.5)-d*.16+(o.user?.9:0);if(d<13&&s>bs){bs=s;best=o}}
+    let best=null,bs=-9;for(const o of this.p)if(o.team===q.team&&o!==q&&o.act!=='fall'){const d=hyp(o.x-q.x,o.z-q.z),[,op]=this.near(o,1-q.team),s=Math.min(op,2.5)-d*.16+(o.user?.9:0);if((d<12||T.r>1.6)&&s>bs){bs=s;best=o}}
     if(best&&(u?u.passDn||T.r>4:bs>.9||T.r>1.3)){this.thr=null;this.ph='play';this.pass(q,0,0,best);b.safe=this.R<3||best.user&&this.R<3;q.nod=0;q.cd=.5}},
   throwSpot(q){const T=this.thr,d=T.z>HW||T.z<-HW?[0,-Math.sign(T.z)]:[-Math.sign(T.x),-Math.sign(T.z)*.25];return[T.x+d[0]*3.9,T.z+d[1]*3.9]},
   // ---- watching play
@@ -37,7 +37,7 @@ export const rules={
     const R=this.R,b=this.b,h=b.st==='held'?this.p[b.h]:null;if(!R||this.foul)return;const d=this.pos?-1:1;
     if(h){const x=h.x*d,busy=h.act==='shoot'||h.act==='layup'||h.act==='dunk';
       if(!this.front){if(x>.25)this.front=true;else if(R>1){this.t8+=dt;if(this.t8>(R>2?8:11))return this.whistle(h,3)}}
-      else if(x<-.12&&R>1)return this.whistle(h,2);
+      else if(x<-.12&&R>1&&this.n>1)return this.whistle(h,2);
       if(R>2&&h.user&&!busy&&(Math.abs(h.x)>HL-.08||Math.abs(h.z)>HW-.08)){this.last=h.team;b.x=h.x;b.z=h.z;this.emit('out');return this.dead(1-h.team)}
       if(h.nod&&!busy&&h.act!=='pass'){h.trav=(h.trav||0)+hyp(h.vx,h.vz)*dt;if(R>2&&h.trav>1.15)return this.whistle(h,4)}else h.trav=0}
     if(R>1&&this.front&&(b.st==='held'||b.st==='pass')){for(const q of this.p){if(q.team!==this.pos||!this.inKey(q)||q===h&&q.act&&!q.nod){q.key=0;continue}const max=R>2?3:5,o=q.key||0;q.key=o+dt;if(q.user&&o<max-1.4&&q.key>=max-1.4)this.emit('warn',q.id,1);if(q.key>max)return this.whistle(q,1)}}
