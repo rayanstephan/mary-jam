@@ -60,7 +60,7 @@ export const contests={
     const C=this.ct,b=this.b,hx=q.team?-HX:HX,u=!!q.user,l=this.cfg.level,err=u?(C.rel===null?.3:C.rel-.8):(rnd()<{easy:.25,medium:.45,hard:.55}[l]?0:.2),wide={easy:.13,medium:.1,hard:.075}[l]||.1,top=Math.abs(err)<wide,
       make=top||rnd()>(u?clamp((Math.abs(err)-wide)*2.1,.04,.75):{easy:.3,medium:.2,hard:.12}[l]);
     b.shot={by:q.id,team:q.team,pts:0,make,live:false,done:make,kind:'dunk',d:1};b.st='shot';b.t=0;b.x=hx;b.z=0;if(make){b.y=RIM+.05;b.vx=b.vz=0;b.vy=-7}else{b.y=RIM+.2;b.vx=(q.team?1:-1)*(1.5+rnd());b.vz=(rnd()-.5)*3;b.vy=3.5;this.emit('rim')}
-    const key=q.id+'.'+q.k,again=C.used[key]||0;C.used[key]=again+1;const pts=make?clamp(Math.round(DUNK[q.k]+clamp((C.far-3)*1.3,0,5)+(top?4:0)-again*(l==='easy'?2:5)+rnd()*2-1),28,50):20+(rnd()*5|0);if(make)this.emit('dunk',q.id,q.k);C.score=[pts,make]},
+    const key=q.id+'.'+q.k,again=C.used[key]||0;C.used[key]=again+1;const pts=make?clamp(Math.round(DUNK[q.k]+clamp((C.far-3)*1.3,0,5)+(top?4:0)+(u&&l==='easy'?4:0)-again*(l==='easy'?2:5)+rnd()*2-1),28,50):20+(rnd()*5|0);if(make)this.emit('dunk',q.id,q.k);C.score=[pts,make]},
   ctJudge(q,pts,make){const C=this.ct;this.s[q.team]+=pts;q.pts+=pts;this.emit('judge',q.id,pts,make?1:2);this.ctEnd(2.4)},
   ctSkip(q){const C=this.ct,l=this.cfg.level,p={easy:.4,medium:.55,hard:.7}[l]||.5;let pts=0;if(C.type==='three'){for(let r=C.rack;r<5;r++)for(let i=r===C.rack?C.ball:0;i<5;i++)if(rnd()<p*.85)pts+=i===4?2:1}else if(C.type==='ft')pts=rnd()<.55+p*.4?1:0;else pts=34+(rnd()*(8+p*10)|0);
     this.s[q.team]+=pts;q.pts+=pts;this.ft=null;q.act='';this.b.st='toss';this.b.y=-3;this.b.shot=null;this.xb=[];C.st='end';C.wait=.9;C.t=0;this.ph='ct';this.emit('skipped',q.id,pts)},
