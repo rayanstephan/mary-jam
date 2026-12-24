@@ -1,23 +1,27 @@
 // Player models: loading, uniforms and motion.
 import * as T from 'three';import {DRIBBLE} from './sim.js';
-import {hash,KITS} from './teams.js';import {drawEmblem,FONT} from './logos.js';import {init as initMotion,Mover} from './motion.js';export {drawEmblem};
+import {hash,KITS} from './teams.js';import {drawEmblem,FONT} from './logos.js';import {init as initMotion,Mover} from './motion.js';import * as H from './heads.js';export {drawEmblem};
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 let G,BIN,AM,AB,NB,B={};const TX={};
 const tl=new T.TextureLoader(),load=(n,srgb=true,flip=true)=>new Promise((r,j)=>tl.load('assets/'+n+(window.MJV||''),t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.flipY=flip;t.anisotropy=4;r(TX[n.split('.')[0]]=t)},undefined,j));
-export const HAIR={f:['curly01','ponytail01','braid01','bob02','long01','afro01','short02'],m:['none','short01','afro01','short04','short02']};
+export const HAIR={f:['curly01','ponytail01','braid01','bob02','long01','afro01','short02']};
 export const HAIRNAME={curly01:'Long curly',ponytail01:'Ponytail',braid01:'Braid',bob02:'Bob',long01:'Long',afro01:'Afro',short02:'Short'};
 export const SKINS=[['skin_fC','#ffffff',1.32],['skin_fC','#fce4c2',1.08],['skin_fC','#e6c79f'],['skin_fA','#ffe6d8'],['skin_fA','#c9a596']]; // picture, tint, brightness
 export const HAIRCOL=['#1b1512','#3a2417','#6b4326','#a8743c','#d9b46c','#8e2f1a'];
 export async function loadCharacters(prog=()=>{}){
-  const names=['skin_mA.jpg','skin_mC.jpg','skin_mS.jpg','skin_fA.jpg','skin_fC.jpg','brow.webp','eye.jpg','shoes.jpg','face.jpg','eye2.jpg','brow2.webp','lash.webp',...['curly01','afro01','short01','short02','short04','ponytail01','braid01','bob02','long01'].map(h=>`hair_${h}.webp`)];let n=0;const total=names.length+9,tick=x=>{prog(++n/total);return x};
+  const names=['skin_mA.jpg','skin_mC.jpg','skin_fA.jpg','skin_fC.jpg','brow.webp','eye.jpg','shoes.jpg','face.jpg','eye2.jpg','brow2.webp','brow3.webp','lash.webp',...['curly01','afro01','short02','ponytail01','braid01','bob02','long01'].map(h=>`hair_${h}.webp`)];let n=0;const total=names.length+10,tick=x=>{prog(++n/total);return x};
   const j=f=>fetch('assets/'+f+(window.MJV||'')).then(r=>r.json()).then(tick),b=f=>fetch('assets/'+f+(window.MJV||'')).then(r=>r.json()).then(o=>{const t=atob(o.b64),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer}).then(tick);
-  const r=await Promise.all([j('players.json'),b('players.data.json'),j('anims.json'),b('anims.data.json'),j('motion.json'),b('motion.data.json'),load('suit_normal.jpg',false).then(tick),load('suit_ao.jpg',false).then(tick),load('face_bump.jpg',false).then(tick),...names.map(x=>load(x).then(tick))]);
-  G=r[0];BIN=r[1];AM=r[2];AB=new Int16Array(r[3]);NB=G.bones.length;initMotion(r[4],r[5],G.bones,G.arch.m0.joints);G.bones.forEach((x,i)=>B[x[0]]=i);
+  const r=await Promise.all([j('players.json'),b('players.data.json'),j('anims.json'),b('anims.data.json'),j('motion.json'),b('motion.data.json'),j('looks.json'),load('suit_normal.jpg',false).then(tick),load('suit_ao.jpg',false).then(tick),load('face_bump.jpg',false).then(tick),...names.map(x=>load(x).then(tick))]);
+  G=r[0];BIN=r[1];AM=r[2];AB=new Int16Array(r[3]);NB=G.bones.length;H.init(r[6],G,BIN);initMotion(r[4],r[5],G.bones,G.arch.m0.joints);G.bones.forEach((x,i)=>B[x[0]]=i);
 }
 const geoCache={};
 function geo(a,p){const k=a+p;if(geoCache[k])return geoCache[k];const P=G.parts[p],q=G.arch[a].parts[p],g=new T.BufferGeometry(),u=new Uint16Array(BIN,...q.pos),v=new Float32Array(u.length);for(let i=0;i<u.length;i++)v[i]=q.lo[i%3]+u[i]/65535*(q.hi[i%3]-q.lo[i%3]);
   const at=(n,A,o,s,z)=>g.setAttribute(n,new T.BufferAttribute(new A(BIN,...o),s,z));g.setAttribute('position',new T.BufferAttribute(v,3));at('normal',Int8Array,q.nor,3,true);at('uv',Uint16Array,P.uv,2,true);at('skinIndex',Uint8Array,P.ji,4);at('skinWeight',Uint8Array,P.jw,4,true);if(P.scalp)at('scalp',Uint8Array,P.scalp,1,true);g.setIndex(new T.BufferAttribute(new Uint16Array(BIN,...P.index),1));
   g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),3);return geoCache[k]=g}
+// The parts the men share with the girls' shapes, for the four men's bodies.
+function base(a,p){const k=a+p,b=H.base(a,p);if(geoCache[k])return geoCache[k];if(!b)return geo(a,p);const g=p==='brow3'?H.browGeo():geo('f0',p).clone(),u=new Uint16Array(H.store(),...b.pos),v=new Float32Array(u.length);for(let i=0;i<u.length;i++)v[i]=b.lo[i%3]+u[i]/65535*(b.hi[i%3]-b.lo[i%3]);g.setAttribute('position',new T.BufferAttribute(v,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(H.store(),...b.nor),3,true));return geoCache[k]=g}
+// One man's own version of a part: the shared shape with his sliders added.
+function own(a,p,s){const g=base(a,p),v=g.attributes.position.array.slice();if(!H.shape(p,v,s)&&p!=='body'&&p!=='belt')return g;if(p==='belt')H.belt(v,['jersey','shorts'].map(q=>{const w=base(a,q).attributes.position.array.slice();H.shape(q,w,s);return w}));const o=new T.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(g.index);o.boundingSphere=g.boundingSphere;o.setAttribute('position',new T.BufferAttribute(v,3));if(p==='body'){{const j=base(a,'jersey');H.tuck(a,v,g.attributes.normal.array,j.attributes.position.array,0,H.edges(j.index.array,j.attributes.position.count))}o.setAttribute('normal',new T.BufferAttribute(H.normals(v,g.index.array,g.attributes.normal.array),3,true));o.setAttribute('ref',H.refAttr())}o.userData.own=true;return o}
 const lum=c=>{const h=new T.Color(c);return h.r*.3+h.g*.59+h.b*.11};
 function uniform(t,pl,home,img){const S=1024,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const[base,trim,trim2,ink,edge]=home?KITS[t.id]||[t.c1,t.c2,'#ffffff',lum(t.c2)>.12?t.c2:'#ffffff',t.c1]:['#f4f4f2',t.c1,t.c2,t.c1,t.c2];
   x.fillStyle=base;x.fillRect(0,0,S,S);x.globalAlpha=.07;for(let y=0;y<S;y+=4){x.fillStyle=y%8?'#000':'#fff';for(let i=(y/4%2)*3;i<S;i+=6)x.fillRect(i,y,2,2)}x.globalAlpha=1;
@@ -46,15 +50,14 @@ const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 export class Player{
   constructor(pl,t,home,opt={}){
     t1||=buf();t2||=buf();UP||=Float32Array.from(G.bones,(b,i)=>/thigh|shin|foot|toe|hips/.test(b[0])?0:b[0]==='spine'?.5:1);
-    const h=hash(pl.name),girl=!!pl.girl;this.arch=girl?'f0':pl.h>2.07?'m1':['m0','m2','m3'][h%3];const A=this.A=G.arch[this.arch];this.pl=pl;
+    const h=hash(pl.name),girl=!!pl.girl,L=girl?null:H.lookOf(pl,h);this.arch=girl?'f0':H.archOf(pl,L);const A=this.A=G.arch[this.arch];this.pl=pl;
     this.root=new T.Group();this.tilt=new T.Group();this.root.add(this.tilt);this.scale=pl.h/A.height;this.tilt.scale.setScalar(this.scale);
     this.bones=G.bones.map((b,i)=>{const o=new T.Bone(),q=A.joints[i],p=b[1]<0?[0,0,0]:A.joints[b[1]];o.position.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]);return o});G.bones.forEach((b,i)=>b[1]>=0&&this.bones[b[1]].add(this.bones[i]));this.tilt.add(this.bones[0]);
     this.root.updateMatrixWorld(true);this.root.position.set(0,0,0);const inv=this.bones.map((b,i)=>new T.Matrix4().makeTranslation(-A.joints[i][0],-A.joints[i][1],-A.joints[i][2]));this.sk=new T.Skeleton(this.bones,inv);
-    let skin,tint,lit=1;if(girl)[skin,tint,lit=1]=SKINS[pl.skin??1];else{skin={m0:'skin_mA',m1:h%5<3?'skin_mA':'skin_mC',m2:h%2?'skin_mC':'skin_mS',m3:'skin_mA'}[this.arch];tint=skin==='skin_mA'?['#ffffff','#ffd9c4','#e2c0b0','#fff0e6'][(h>>>4)%4]:['#ffffff','#f1d6c2','#e0b795'][(h>>>4)%3]}
-    const bald=skin==='skin_mA',hair=girl?pl.hair:pl.hair||(bald?['none','none','afro01','short01','none'][(h>>>7)%5]:['short01','short04','short02','short01'][(h>>>7)%4]);
-    const hc=girl?HAIRCOL[pl.hairCol??1]:HAIRCOL[bald?0:(h>>>9)%3];const std=o=>new T.MeshStandardMaterial(o);
+    const[skin,tint,lit=1]=girl?SKINS[pl.skin??1]:['skin_mA','#ffffff'],hair=girl?pl.hair:null,sl=L&&H.sliders(pl,L,this.arch,h);
+    const hc=HAIRCOL[pl.hairCol??1];const std=o=>new T.MeshStandardMaterial(o);
     const uni=this.uni=uniform(t,pl,home,opt.img),cloth={map:uni,normalMap:TX.suit_normal,normalScale:new T.Vector2(1.1,1.1),aoMap:TX.suit_ao,roughness:.82,envMapIntensity:.7,side:T.DoubleSide};
-    const mats={body:rimLight(std({map:TX[skin],color:new T.Color(tint).multiplyScalar(lit),roughness:.52,envMapIntensity:.75})),jersey:rimLight(std(cloth)),eyes:std({map:TX.eye,roughness:.12,envMapIntensity:1.4}),brows:std({map:TX.brow,color:girl?new T.Color(hc).multiplyScalar(.35):hc,transparent:true,depthWrite:false,roughness:.9}),shoes:std({map:TX.shoes,color:home?new T.Color('#ffffff').lerp(new T.Color(t.c2),.35):'#ffffff',roughness:.5}),socks:std({color:'#f2f2f0',roughness:.95})};mats.shorts=mats.jersey;mats.belt=rimLight(std({color:uni.trim,normalMap:TX.suit_normal,roughness:.8,side:T.DoubleSide}));
+    const mats={body:L?H.skinMaterial(std,TX,L):rimLight(std({map:TX[skin],color:new T.Color(tint).multiplyScalar(lit),roughness:.52,envMapIntensity:.75})),jersey:rimLight(std(cloth)),eyes:std({map:TX.eye,roughness:.12,envMapIntensity:1.4}),brows:std({map:TX.brow,color:new T.Color(hc).multiplyScalar(.35),transparent:true,depthWrite:false,roughness:.9}),shoes:std({map:TX.shoes,color:L&&L.on.shoes||(home?new T.Color('#ffffff').lerp(new T.Color(t.c2),.35):'#ffffff'),roughness:.5}),socks:std({color:'#f2f2f0',roughness:.95})};mats.shorts=mats.jersey;mats.belt=rimLight(std({color:uni.trim,normalMap:TX.suit_normal,roughness:.8,side:T.DoubleSide}));
     if(girl){const star=!!pl.star,h=new T.Color(hc).multiplyScalar(star?.55:.8),f=mats.body.onBeforeCompile;mats.body.customProgramCacheKey=()=>'girl'+star;mats.body.onBeforeCompile=s=>{f(s);s.uniforms.hcol={value:h};s.vertexShader='attribute float scalp;varying float vSc;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSc=scalp;');
       s.fragmentShader='varying float vSc;uniform vec3 hcol;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nFACE\ndiffuseColor.rgb=mix(diffuseColor.rgb,hcol,smoothstep('+(star?'.1,.7':'.15,.95')+',vSc)*.92);');
       if(star){TX.face.anisotropy=8;s.uniforms.fMap={value:TX.face};s.uniforms.fBump={value:TX.face_bump};
@@ -64,17 +67,19 @@ export class Player{
           .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.46+.2*texture2D(fBump,fUv).r,fK);roughnessFactor=mix(roughnessFactor,1.,smoothstep(.1,.6,vSc));')
           .replace('#include <lights_physical_pars_fragment>',T.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );','vec3 wr=vec3(.3,.19,.15);reflectedLight.directDiffuse+=clamp((vec3(dot(geometryNormal,directLight.direction))+wr)/(1.+wr),0.,1.)*directLight.color*BRDF_Lambert(material.diffuseColor);'))}
       else s.fragmentShader=s.fragmentShader.replace('FACE','')};
-      if(star){mats.eyes=std({map:TX.eye2,roughness:.06,envMapIntensity:1.1});const e=A.eye;mats.eyes.onBeforeCompile=s=>{s.vertexShader='varying float vEy;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvEy=(position.y-${e[0].toFixed(5)})/${e[1].toFixed(5)};`);s.fragmentShader='varying float vEy;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=mix(1.,.5,smoothstep(.05,.45,vEy))*mix(1.,.72,smoothstep(.2,.55,-vEy));')};
-        const hair=(m,col,op=1)=>std({opacity:op,map:TX[m],color:col,transparent:true,depthWrite:false,roughness:.8,envMapIntensity:.3,side:T.DoubleSide});mats.brow2=hair('brow2',new T.Color('#4a2f20'));mats.lash=hair('lash',new T.Color('#1a100c'),.8)}}
-    const add=(p,m,sh=true)=>{const s=new T.SkinnedMesh(geo(this.arch,p),m);s.bind(this.sk,new T.Matrix4());s.frustumCulled=false;s.castShadow=sh;s.receiveShadow=true;this.tilt.add(s);return s};
-    this.mesh={};for(const p of['body','jersey','shorts','belt','shoes','socks','eyes',...(pl.star&&girl?['brow2','lash']:['brows'])])this.mesh[p]=add(p,mats[p],!/eyes|brow|lash|socks|belt/.test(p));
+    }
+    {const star=!!pl.star;if(star||L){mats.eyes=std({map:TX.eye2,roughness:.06,envMapIntensity:1.1});const e=A.eye;mats.eyes.onBeforeCompile=s=>{s.vertexShader='varying float vEy;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvEy=(position.y-${e[0].toFixed(5)})/${e[1].toFixed(5)};`);s.fragmentShader='varying float vEy;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\ndiffuseColor.rgb*=mix(1.,.5,smoothstep(.05,.45,vEy))*mix(1.,${L?'.42':'.72'},smoothstep(${L?'.05':'.2'},.55,-vEy));`)};
+        const hair=(m,col,op=1)=>std({opacity:op,map:TX[m],color:col,transparent:true,depthWrite:false,roughness:.8,envMapIntensity:.3,side:T.DoubleSide});mats[L?'brow3':'brow2']=hair(L?'brow3':'brow2',L?L.u.uHair.value.clone().multiplyScalar(L.skin<3.2?1.1:.7):new T.Color('#4a2f20'),L?.72:1);mats.lash=hair('lash',new T.Color(L?'#0a0706':'#1a100c'),L?.6:.8)}}
+    const add=(p,m,sh=true)=>{const s=new T.SkinnedMesh(typeof p!=='string'?p:L?own(this.arch,p,sl):geo(this.arch,p),m);s.bind(this.sk,new T.Matrix4());s.frustumCulled=false;s.castShadow=sh;s.receiveShadow=true;this.tilt.add(s);return s};
+    this.mesh={};for(const p of['body','jersey','shorts','belt','shoes','socks','eyes',...(L?['brow3','lash']:pl.star?['brow2','lash']:['brows'])])this.mesh[p]=add(p,mats[p],!/eyes|brow|lash|socks|belt/.test(p));
     if(hair&&hair!=='none'){const m=std({map:TX['hair_'+hair],color:new T.Color(hc).multiplyScalar(hair==='curly01'?3.4:1.5),roughness:hair==='curly01'?.72:.55,alphaTest:hair==='curly01'?.28:.35,side:T.DoubleSide,envMapIntensity:hair==='curly01'?.45:.8});
       if(hair==='curly01')m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float r=1.-vMapUv.y,k=floor(vMapUv.x*420.);diffuseColor.a*=smoothstep(0.,.008,r-.014*fract(sin(k*12.9898)*43758.5));diffuseColor.rgb*=mix(.55,1.,smoothstep(0.,.16,r));}')};
       this.mesh.hair=add('hair_'+hair,m)}
+    if(L){this.mesh.more=H.dress(pl,L,this.mesh.body.geometry,B,std,add,h,pl.num===''&&pl.name!=='Referee');this.hb=Math.pow(pl.h/2,.45)*.242/(.27*this.scale)}
     this.o=buf();this.shown=buf();this.gap=buf();this.gapT=9;this.src='';this.mover=new Mover();this.fl={L:{st:0,x:0,z:0,ox:0,oy:0,oz:0},R:{st:0,x:0,z:0,ox:0,oy:0,oz:0}};this.lastAct='';this.ph=(h%100)/100;this.sp=0;this.mv=0;this.side=0;this.k=A.joints[0][1]/AM.refHip;this.look=0;this.handR=V();this.handL=V();this.px=null;this.idle=h%50;
     this.len=[A.joints[B.larmL],A.joints[B.handL]];sampleInto('idle',0,this.o,true);this.shown.set(this.o);
   }
-  dispose(){this.uni.dispose();this.root.traverse(o=>o.material&&o.material.dispose());this.sk.dispose()}
+  dispose(){this.uni.dispose();this.root.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry&&(o.geometry.userData.own||this.mesh.more&&this.mesh.more.includes(o)))o.geometry.dispose()});this.sk.dispose()}
   // Players lean into a push-off, back when braking and inward on a cut, from how their speed is changing.
   leaning(vx,vz,f,dt){const k=1-Math.exp(-dt*14),ox=this.lvx||0,oz=this.lvz||0,big=Math.hypot(vx,vz)>16;this.lvx=big?0:ox+(vx-ox)*k;this.lvz=big?0:oz+(vz-oz)*k;const ax=big?0:(this.lvx-ox)/dt,az=big?0:(this.lvz-oz)/dt,j=1-Math.exp(-dt*9),lim=v=>Math.max(-.24,Math.min(.24,v));
     this.lf=(this.lf||0)+(lim((ax*Math.sin(f)+az*Math.cos(f))*.012)-(this.lf||0))*j;this.lr=(this.lr||0)+(lim((ax*Math.cos(f)-az*Math.sin(f))*.012)-(this.lr||0))*j}
@@ -116,7 +121,7 @@ export class Player{
     {const w=(act===''&&!c.holding&&!c.defending?1:0)*(1-ease(sp/1.1));this.rx=(this.rx||0)+(w-(this.rx||0))*Math.min(1,dt*7);if(this.rx>.01){if(!RP){RP=buf();for(let i=0;i<NB;i++)RP[i*4+3]=1;const set=(n,e,tw,z)=>{q1.setFromEuler(new T.Euler(...e));if(tw)q1.multiply(q2.setFromAxisAngle(v1.set(z,-1,0).normalize(),z*tw));q1.toArray(RP,B[n]*4)};for(const s of'LR'){const z=s==='L'?1:-1;set('uarm'+s,[.02,0,-z*.76]);set('larm'+s,[-.1,0,z*.12],.5,z);set('hand'+s,[0,0,z*.42],.3,z)}RP[NB*4+1]=AM.refHip;RM=G.bones.map(b=>/uarm|larm|hand/.test(b[0])?1:/fing|thumb/.test(b[0])?0:.65)}mixInto(o,RP,this.rx,RM)}}
     // write bones
     for(let i=0;i<NB;i++)this.bones[i].quaternion.set(o[i*4],o[i*4+1],o[i*4+2],o[i*4+3]);const hb=this.bones[0].position;hb.set(o[NB*4]*this.k,o[NB*4+1]*this.k,o[NB*4+2]*this.k);
-    this.bones[B.head].scale.setScalar(c.big?1.7:1);
+    this.bones[B.head].scale.setScalar((c.big?1.7:1)*(this.hb||1));
     const r=this.root,hh=H*.55;r.position.set(q.x,q.y+yo,q.z);r.rotation.set(0,face+spin+turn,0);const lk=!act||mv||act==='steal'||act==='pass'?1:0;this.lk=(this.lk||0)+(lk-(this.lk||0))*Math.min(1,dt*12);this.tilt.rotation.set(tilt+flip+(this.lf||0)*this.lk,0,-(this.lr||0)*this.lk);this.tilt.position.set(0,flip?hh-Math.cos(flip)*hh:0,flip?-Math.sin(flip)*hh:0);
     // head follows the ball
     let ly=Math.atan2(c.ball.x-q.x,c.ball.z-q.z)-face;ly=((ly+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;ly=Math.max(-1,Math.min(1,ly))*(act&&act!=='pass'?.2:1)*(Math.abs(ly)>2.4?0:1);this.look+=(ly-this.look)*Math.min(1,dt*8);q1.setFromAxisAngle(v1.set(0,1,0),this.look*.45);this.bones[B.neck].quaternion.premultiply(q1);this.bones[B.head].quaternion.premultiply(q1);
@@ -163,4 +168,4 @@ export class Player{
   aim(bone,from,to){q1.setFromUnitVectors(from.normalize(),to.normalize());bone.parent.getWorldQuaternion(q2);q3.copy(q2).invert().multiply(q1).multiply(q2);bone.quaternion.premultiply(q3)}
 }
 export const boneIndex=()=>B; // bone name to its place in Player.bones
-export const poseStill=(p,clip,f)=>{sampleInto(clip,f,p.o,true);for(let i=0;i<NB;i++)p.bones[i].quaternion.set(p.o[i*4],p.o[i*4+1],p.o[i*4+2],p.o[i*4+3]);p.bones[0].position.set(p.o[NB*4]*p.k,p.o[NB*4+1]*p.k,p.o[NB*4+2]*p.k);p.root.updateMatrixWorld(true)};
+export const poseStill=(p,clip,f)=>{p.bones[B.head].scale.setScalar(p.hb||1);sampleInto(clip,f,p.o,true);for(let i=0;i<NB;i++)p.bones[i].quaternion.set(p.o[i*4],p.o[i*4+1],p.o[i*4+2],p.o[i*4+3]);p.bones[0].position.set(p.o[NB*4]*p.k,p.o[NB*4+1]*p.k,p.o[NB*4+2]*p.k);p.root.updateMatrixWorld(true)};
