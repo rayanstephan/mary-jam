@@ -2,6 +2,8 @@
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export const fly={x:0,y:3,z:9,yaw:0,pitch:0,on:false,up:0,mx:0,mz:0,push:0};
 export function start(cam,at){const f=fly,x=clamp(at.x*.6+cam.position.x*.4,-12,12),y=2.6,z=clamp(at.z+7,2,9.2),dx=at.x-x,dz=at.z-z,dy=1.1-y;Object.assign(f,{x,y,z,yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz)),fov:46,on:true,up:0,mx:0,mz:0,push:0})}
+// Takes over from where another camera is now.
+export function from(cam){const e=cam.rotation.clone().reorder('YXZ'),p=cam.position;Object.assign(fly,{x:p.x,y:p.y,z:p.z,yaw:e.y,pitch:e.x,fov:clamp(cam.fov,42,58),on:true,up:0,mx:0,mz:0,push:0})}
 export function setup(root){
   const pts=new Map(),pad=root.querySelector('#fstick'),nub=pad.firstElementChild;let gap=0,sid=null;
   const area=root.querySelector('#fzone');area.addEventListener('pointerdown',e=>{try{area.setPointerCapture(e.pointerId)}catch{}pts.set(e.pointerId,[e.clientX,e.clientY]);gap=0});
