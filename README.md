@@ -6,7 +6,7 @@ It is a fan-made game for family fun. It is not commercial, and it is not connec
 
 - `js/teams.js` holds the team names, colours, players and numbers.
 - `js/logos.js` draws a logo for each team. They are original designs, not the official ones. To use a picture instead, put it in `logos/` and name it in `PICTURES` in `js/teams.js`.
-- Music: put a song in `assets/music/` and name it in `THEME` at the top of `js/music.js`. Players can also choose their own in Options.
+- Music: an original tune with a "DE-FENSE!" crowd chant, made for this game (chant voices: Kokoro 82M). To use another song, put it in `assets/music/` and name it at the top of `js/music.js`. Players can also choose their own in Options.
 - There is no build step: serve the folder with any web server.
 
 ## Credits

@@ -5,16 +5,17 @@ export function unlock(){if(!opt.sound)return;if(!ac){try{if(navigator.audioSess
     crowd=ac.createGain();crowd.gain.value=0;for(const[f,q,v]of[[420,.6,1],[950,.8,.55],[2100,1.2,.16]]){const s=ac.createBufferSource();s.buffer=noise;s.loop=true;s.playbackRate.value=.8+Math.random()*.4;const p=ac.createBiquadFilter();p.type='bandpass';p.frequency.value=f;p.Q.value=q;const g=ac.createGain();g.gain.value=v;s.connect(p).connect(g).connect(crowd);s.start()}crowd.connect(out)}
   if(ac.state!=='running')ac.resume().catch(()=>{})}
 const on=()=>opt.sound&&ac&&ac.state==='running';
-// The crowd's cheers are recordings (assets/sfx/crowd.json): 'big' and 'mid' roars, polite 'clap', and a stomp-and-clap 'beat'.
+// The crowd's cheers are recordings (assets/sfx/crowd.json): 'big' and 'mid' roars, polite 'clap', and the "DE-FENSE!" 'chant'.
 let fans,fanBufs={},cheerNow=null,lastFan={};
 export function loadCrowd(){return fans||=fetch('assets/sfx/crowd.json'+(window.MJV||'')).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(o=>o.clips).catch(()=>{fans=null;return null})}
 async function fan(kind,size,gain,at=0){if(!on())return;const my=cheerNow={size,t:ac.currentTime,g:null},c=await loadCrowd();if(!c)return;const ks=Object.keys(c).filter(k=>k.replace(/\d$/,'')===kind);let k;do k=ks[Math.random()*ks.length|0];while(ks.length>1&&k===lastFan[kind]);lastFan[kind]=k;
   if(!fanBufs[k]){const t=atob(c[k]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);try{fanBufs[k]=await ac.decodeAudioData(u.buffer)}catch{return}}
-  if(cheerNow!==my||!on())return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=fanBufs[k];s.playbackRate.value=kind==='beat'?1:.95+Math.random()*.1;g.gain.value=gain*.72;s.connect(g).connect(out);s.start(ac.currentTime+at);my.g=g;my.s=s}
+  if(cheerNow!==my||!on())return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=fanBufs[k];s.playbackRate.value=kind==='chant'?1:.95+Math.random()*.1;g.gain.value=gain*.72;s.connect(g).connect(out);s.start(ac.currentTime+at);my.g=g;my.s=s}
 const fadeFans=t=>{const c=cheerNow;if(c&&c.g){c.g.gain.setTargetAtTime(0,ac.currentTime,t);try{c.s.stop(ac.currentTime+t*6)}catch{}}};
 // size 0 to 1: polite clapping below .35, a cheer, then the whole arena from .8. A bigger cheer takes over from a smaller one.
 export function cheer(size){if(!on())return;const c=cheerNow,age=c?ac.currentTime-c.t:99;if(c&&age<1.2&&c.size>=size)return;if(age<6)fadeFans(.12);if(size<.35)fan('clap',size,.4+size);else if(size<.8)fan('mid',size,.35+size*.65);else fan('big',size,.65+size*.35)}
-export function chant(){if(!on()||cheerNow&&ac.currentTime-cheerNow.t<5)return false;fan('beat',.1,.5);return true}
+export function chant(){if(!on()||cheerNow&&ac.currentTime-cheerNow.t<5)return false;fan('chant',.1,1.15);return true}
+export function endChant(){if(ac&&cheerNow&&cheerNow.size===.1&&ac.currentTime-cheerNow.t<13){fadeFans(.12);cheerNow=null}}
 export function calm(){if(ac)fadeFans(.15);cheerNow=null}
 export const context=()=>ac;
 export function level(v){if(ac)crowd.gain.setTargetAtTime(opt.sound?v:0,ac.currentTime,.35)}

@@ -11,7 +11,7 @@ const mary=o=>({name:cleanName(o.name)||'Mary',star:1,girl:1,num:clamp(o.num|0,0
 const lineup=(t,n,star)=>({...t,players:(star?[mary(star),...t.players]:t.players).slice(0,n)});
 function makeCfg(stars=[S,null]){const arcade=S.mode==='arcade',n=arcade?2:+S.n;return{mode:S.mode,n,level:S.level,quarter:+S.q,teams:[lineup(team(S.team),n,stars[0]),lineup(team(S.opp),n,stars[1])]}}
 // ------------------------------------------------------------ games
-function begin(c){cfg=c;view.load(c,imgs);view.orbit=false;evSeen=0;acc=0;paused=false;hud();go('game');A.unlock();A.level(.16);lastScore='';gt=0;tips={};A.loadCrowd();beatT=0;C.start(c)}
+function begin(c){cfg=c;view.load(c,imgs);view.orbit=false;evSeen=0;acc=0;paused=false;hud();go('game');A.unlock();A.level(.16);lastScore='';gt=0;tips={};A.loadCrowd();beatT=0;chanting=0;M.duck(false);C.start(c)}
 function solo(){role='solo';meId='me';const c=makeCfg();sim=new Sim(c);sim.addUser('me',0,S.lock,'star');begin(c)}
 function attract(){role='attract';const c={...makeCfg(),mode:'arcade',n:2,level:'hard',quarter:600};c.teams=[lineup(team(S.team),2,S),lineup(team(S.opp),2,null)];cfg=c;sim=new Sim(c);view.load(c,imgs);view.orbit=true;evSeen=0;A.level(.05)}
 function showMary(){role='mary';sim=null;const c={mode:'real',n:1,teams:[lineup(team(S.team),1,S),{...team(S.opp),players:[]}]};cfg=c;view.load(c,imgs);stillMary={spin:0};A.level(0);if(!view.fill){view.fill=new THREE.PointLight('#fff1e2',9,12,1.6);view.fill.position.set(.4,1.15,7.6)}view.scene.add(view.fill)}
@@ -62,9 +62,10 @@ const TIMING=['','Perfect','A bit early','Too early','A bit late','Too late'];le
 function feedback(b){const t=TIMING[b%10],e=$('#fb'),g=b>=20?'':b>=10?'Guarded':'Open';e.textContent=[t,g].filter(Boolean).join(' · ')||'Free throw';e.dataset.t=b%10===1?'good':t?'off':'';e.classList.add('on');clearTimeout(fbT);fbT=setTimeout(()=>e.classList.remove('on'),1500)}
 const pick=a=>a[Math.random()*a.length|0];
 // How loudly the crowd takes it: your own team's plays get the cheers, the other team's a polite clap.
-let beatT=0;const mine=g=>{const i=g.p.findIndex(p=>p.user&&p.user===meKey());return i>=0&&i>=cfg.n?1:0};
+let beatT=0,chanting=0;const mine=g=>{const i=g.p.findIndex(p=>p.user&&p.user===meKey());return i>=0&&i>=cfg.n?1:0};
 function crowdPlay(g,team,size,by,big){const m=team===mine(g);A.cheer(m?size:Math.min(.34,size*.4));view.arena.hype(m?.55+size*.65:.45);if(by!==undefined)view.celebrate(team,by,big)}
-function crowdBeat(g,dt){if(g.ph!=='play'||g.pos===mine(g)){beatT=Math.min(beatT,18);return}beatT+=dt;if(beatT>24&&A.chant()){beatT=0;view.arena.hype(.75)}}
+function crowdBeat(g,dt){if(g.ph!=='play'||g.pos===mine(g)){if(chanting){chanting=0;A.endChant();M.duck(false)}beatT=Math.min(beatT,9);return}
+  beatT+=dt;if(chanting&&(chanting-=dt)<=0){chanting=0;M.duck(false)}if(beatT>13&&!paused&&A.chant()){beatT=-9;chanting=11;M.duck(true)}if(chanting)view.arena.hype(.6)}
 function events(g){for(const[id,type,a,b]of g.ev||[]){if(id<=evSeen)continue;evSeen=id;view.ref.hear(type,a,b,g,cfg.n);if(role==='attract'){if(type==='score')view.arena.swish(a<cfg.n?1:-1);if(type==='dunk'||type==='oop')view.shake=.6;view.arena.hype(type==='score'?.8:0);continue}
     const arc=cfg.mode==='arcade',P=view.players[a],tm=a<cfg.n?0:1,mr=P&&P.pl.star,Y=arc?1:.8;
     switch(type){case'bounce':A.sfx.bounce(clamp(b/6,.15,1));break;case'rim':A.sfx.rim();C.on.rim();break;case'board':A.sfx.board();break;case'shot':if(P&&g.p[a].user===meKey()){feedback(b);if(b%10===1){A.sfx.green();call('Perfect','#4bf07a')}}else if(Math.random()<.3)A.sfx.shoe();break;
