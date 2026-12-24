@@ -22,7 +22,7 @@ async function play(list,pri){const b=bus();if(!b)return;const my=++gen;cut();co
 // Lines asked for at the same moment (a basket that also sets someone on fire) are compared, and only the biggest is spoken.
 function say(pri,...list){if(!opt.sound||!opt.voice||!bus())return;list=list.filter(Boolean);if(!list.length)return;wait.push([pri,list]);if(!timer)timer=setTimeout(()=>{timer=0;const[p,l]=wait.sort((a,b)=>b[0]-a[0])[0];wait=[];const busy=now&&now.end>bus().ac.currentTime;if(!busy||p>now.pri)play(l,p)},70)}
 const chance=p=>Math.random()<p;
-export function start(cfg){hush();m=cfg.mode==='arcade'?'a':'r';ids=cfg.teams.map(t=>t.id);lead=0;const my=gen,t0=performance.now();prepare(cfg.mode,ids).then(()=>{if(my!==gen||performance.now()-t0>5000)return;if(cfg.contest)return say(5,more(cfg.contest));say(5,any('hi'),...(m==='r'?[clip(ids[0]+'_r','home'),clip(ids[1]+'_r','away')]:[]))})}
+export function start(cfg){hush();m=cfg.mode==='arcade'?'a':'r';ids=cfg.teams.map(t=>t.id);lead=0;const my=gen,t0=performance.now();prepare(cfg.mode,ids).then(()=>{if(my!==gen||performance.now()-t0>5000)return;if(cfg.contest||cfg.practice)return say(5,more(cfg.contest));say(5,any('hi'),...(m==='r'?[clip(ids[0]+'_r','home'),clip(ids[1]+'_r','away')]:[]))})}
 export const on={
   score(pl,team,pts,s,clock,dunk){clearTimeout(missT);if(pts===1){lead=Math.sign(s[0]-s[1])||lead;return say(1,foul(pl&&pl.star&&her(pl)?'mg':'g'))}const l=Math.sign(s[0]-s[1]),tied=l===0,took=l!==0&&l!==lead&&s[0]+s[1]>pts;if(l||tied)lead=l;const news=tied?any('tie'):took&&chance(.5)?any('lead'):null;
     if(dunk)return;if(clock<=0)return say(4,any('bz'),pl&&pl.star?praise(pl):any('c3'));
