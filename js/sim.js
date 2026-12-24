@@ -7,12 +7,12 @@ const LEVEL={easy:{spd:.86,def:.55,shot:.72,aid:1.35,think:.42},medium:{spd:.95,
 const SPOTS={1:[[7,0]],2:[[7.6,2.5],[4,-4.6]],3:[[7.9,0],[4.8,5.6],[4,-5]],5:[[8,.3],[5,6],[5.2,-5.9],[.7,-6.6],[1.6,2.6]]};
 // How players move: top speed, sprint multiplier, push-off, braking and sideways grip (all in metres and seconds).
 const MOVE={real:{top:4.9,sprint:1.5,push:17,brake:19,grip:27},arcade:{top:6.1,sprint:1.45,push:27,brake:30,grip:42}};
-const DRIBBLE={cross:.3,back:.32,step:.34,spin:.48};export const isMove=a=>a in DRIBBLE; // dribble moves and how long they last
+export const DRIBBLE={cross:.3,back:.32,step:.34,spin:.6};export const isMove=a=>a in DRIBBLE; // dribble moves and how long they last
 const right=q=>[-Math.cos(q.f),Math.sin(q.f)],mass=q=>1+(q.h-1.9)*1.1;
 export class Sim{
   constructor(cfg){ // cfg:{mode,n,level,quarter(sec),teams:[{players:[...]}x2]}
     this.cfg=cfg;this.arc=cfg.mode==='arcade';this.lv=LEVEL[cfg.level]||LEVEL.easy;this.n=cfg.n;this.p=[];
-    cfg.teams.forEach((t,ti)=>t.players.slice(0,cfg.n).forEach((q,i)=>this.p.push({id:this.p.length,team:ti,slot:i,name:q.name,num:q.num,h:q.h,s:q.s,star:!!q.star,user:null,x:0,z:0,y:0,vx:0,vz:0,vy:0,f:0,act:'',t:0,k:0,turbo:1,hot:0,fire:false,cd:0,ai:{t:rnd(),tx:0,tz:0,cut:0},pts:0,idle:9,hd:1,bst:0,frz:0,combo:0,mvx:0,mvz:0})));
+    cfg.teams.forEach((t,ti)=>t.players.slice(0,cfg.n).forEach((q,i)=>this.p.push({id:this.p.length,team:ti,slot:i,name:q.name,num:q.num,h:q.h,s:q.s,star:!!q.star,user:null,x:0,z:0,y:0,vx:0,vz:0,vy:0,f:0,act:'',t:0,k:0,turbo:1,hot:0,fire:false,cd:0,ai:{t:rnd(),tx:0,tz:0,cut:0,side:1},pts:0,idle:9,hd:1,bst:0,frz:0,combo:0,mvx:0,mvz:0})));
     this.users={};this.s=[0,0];this.q=1;this.clock=cfg.quarter;this.sc=24;this.ph='tip';this.pt=1.6;this.tick=0;this.ev=[];this.evn=0;this.pos=0;this.dr=0;
     this.inb=-1;this.foul=null;this.ft=null;this.quiet=0;this.b={x:0,y:1,z:0,vx:0,vy:0,vz:0,st:'held',h:0,t:0};this.setup(0,true);
   }

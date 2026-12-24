@@ -85,12 +85,17 @@ function finish(g,w){view.arena.hype(1.2);A.level(.6);crowdPlay(g,w,1);if(w===mi
 // ------------------------------------------------------------ loop
 let sendT=0;
 function loop(now){requestAnimationFrame(loop);step(now)}
+// The game runs at 60 steps a second whatever the screen does. Drawing part-way between two steps keeps movement even on every screen.
+const was={sim:null,p:[],b:[0,0,0,'']};
+function before(){was.sim=sim;sim.p.forEach((q,i)=>{const o=was.p[i]||=[];o[0]=q.x;o[1]=q.z;o[2]=q.y;o[3]=q.f});const b=sim.b;was.b=[b.x,b.y,b.z,b.st]}
+function between(w){const hot=!!(sim.b.shot&&sim.p[sim.b.shot.by].fire),same=was.sim===sim,m=(a,b)=>a+(b-a)*w,b=sim.b,o=was.b,tie=same&&o[3]!=='held'&&b.st!=='held'&&Math.hypot(b.x-o[0],b.z-o[2])<1;
+  return{b:tie?{...b,x:m(o[0],b.x),y:m(o[1],b.y),z:m(o[2],b.z),hot}:{...b,hot},p:sim.p.map((q,i)=>{const o=was.p[i];if(!same||!o||Math.hypot(q.x-o[0],q.z-o[1])>1)return q;let d=(q.f-o[3])%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return{...q,x:m(o[0],q.x),z:m(o[1],q.z),y:m(o[2],q.y),f:o[3]+d*w}})}}
 export function step(now){let dt=Math.min(.1,(now-last)/1000||0);last=now;if(!view||!view.arena)return;view.real=dt;let g=null;
   if(role==='mary'){stillMary.spin+=dt*.5;const p=view.players[0];p.update({x:0,z:3,y:0,f:Math.sin(stillMary.spin)*.7-.2,act:'',t:0,k:0},{ball:view.bp.set(3,1.4,9),holding:false,dr:0,hoopX:HX,out:p.out},dt);view.ball.position.set(.9,.12,3.3);const s=innerWidth>innerHeight;view.cam.position.set(s?-1.1:0,1.35,9.2);view.cam.lookAt(s?-1.1:0,s?.95:.45,3);view.cam.fov=s?22:34;view.cam.updateProjectionMatrix();view.arena.update(dt,now/1000,24);view.rings.forEach(r=>r.visible=false);view.render();return}
   if(role==='guest'){g=screen==='lobby'||screen==='friends'?null:guestView(dt);const i=poll();sendT+=dt;if(sendT>.033&&net){sendT=0;net.set({in:[i.mx,i.mz,i.turbo?1:0,i.shoot?1:0,i.pass,i.steal,Date.now()/1000|0]});if(snaps.length&&performance.now()-snaps.at(-1).at>9000&&screen!=='lobby'){endGame();go('friends');msg('The connection to the game was lost.');return}}if(g){guestKey=whoAmI(g)}}
   if(role==='host')for(const id in guests)if(guests[id].at&&performance.now()-guests[id].at>9000){delete guests[id];if(sim)sim.dropUser(id);pushLobby()}
-  if(sim){if(role!=='attract'&&!paused){const i=poll();const all={[meId]:i};for(const k in guests)all[k]=guests[k].in||{};let k=1;if(role==='solo'){const d=sim.p.find(q=>q.act==='dunk');if(d&&d.dur&&d.t/d.dur>.35&&d.t/d.dur<1.02&&cfg.mode==='arcade')k=.5}acc+=dt*k;while(acc>=1/60){sim.step(1/60,all);acc-=1/60}}else if(role==='attract'){acc+=dt;while(acc>=1/60){sim.step(1/60,{});acc-=1/60}if(sim.ph==='over')attract()}
-    g={p:sim.p,b:Object.assign(sim.b,{hot:sim.b.shot&&sim.p[sim.b.shot.by].fire}),dr:sim.dr,pos:sim.pos,ph:sim.ph,sc:sim.sc,clock:sim.clock,q:sim.q,s:sim.s,ev:sim.ev};if(role==='host'&&net){sendT+=dt;if(sendT>.04){sendT=0;net.set({s:sim.snap()})}}}
+  if(sim){if(role!=='attract'&&!paused){const i=poll();const all={[meId]:i};for(const k in guests)all[k]=guests[k].in||{};let k=1;if(role==='solo'){const d=sim.p.find(q=>q.act==='dunk');if(d&&d.dur&&d.t/d.dur>.35&&d.t/d.dur<1.02&&cfg.mode==='arcade')k=.5}acc+=dt*k;while(acc>=1/60){before();sim.step(1/60,all);acc-=1/60}}else if(role==='attract'){acc+=dt;while(acc>=1/60){before();sim.step(1/60,{});acc-=1/60}if(sim.ph==='over')attract()}
+    const w=paused?1:acc*60,N=between(w);g={p:N.p,b:N.b,dr:sim.dr,pos:sim.pos,ph:sim.ph,sc:sim.sc,clock:sim.clock,q:sim.q,s:sim.s,ev:sim.ev};if(role==='host'&&net){sendT+=dt;if(sendT>.04){sendT=0;net.set({s:sim.snap()})}}}
   if(!g){if(role!=='guest')view.render();return}
   view.big=S.big&&role!=='attract';events(g);if(!view.arena)return;view.frame(g,paused&&role==='solo'?0:dt,meKey());if(screen==='game'){drawHud(g,dt);crowdBeat(g,paused?0:dt)}view.render()}
 // a guest finds its own player by the id the host gave it

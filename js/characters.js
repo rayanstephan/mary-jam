@@ -1,6 +1,6 @@
 // Player models: loading, uniforms and motion.
-import * as T from 'three';
-import {hash,KITS} from './teams.js';import {drawEmblem,FONT} from './logos.js';export {drawEmblem};
+import * as T from 'three';import {DRIBBLE} from './sim.js';
+import {hash,KITS} from './teams.js';import {drawEmblem,FONT} from './logos.js';import {init as initMotion,Mover} from './motion.js';export {drawEmblem};
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 let G,BIN,AM,AB,NB,B={};const TX={};
 const tl=new T.TextureLoader(),load=(n,srgb=true,flip=true)=>new Promise((r,j)=>tl.load('assets/'+n+(window.MJV||''),t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.flipY=flip;t.anisotropy=4;r(TX[n.split('.')[0]]=t)},undefined,j));
@@ -9,10 +9,10 @@ export const HAIRNAME={curly01:'Long curly',ponytail01:'Ponytail',braid01:'Braid
 export const SKINS=[['skin_fC','#ffffff',1.32],['skin_fC','#fce4c2',1.08],['skin_fC','#e6c79f'],['skin_fA','#ffe6d8'],['skin_fA','#c9a596']]; // picture, tint, brightness
 export const HAIRCOL=['#1b1512','#3a2417','#6b4326','#a8743c','#d9b46c','#8e2f1a'];
 export async function loadCharacters(prog=()=>{}){
-  const names=['skin_mA.jpg','skin_mC.jpg','skin_mS.jpg','skin_fA.jpg','skin_fC.jpg','brow.webp','eye.jpg','shoes.jpg','face.jpg','eye2.jpg','brow2.webp','lash.webp',...['curly01','afro01','short01','short02','short04','ponytail01','braid01','bob02','long01'].map(h=>`hair_${h}.webp`)];let n=0;const total=names.length+7,tick=x=>{prog(++n/total);return x};
+  const names=['skin_mA.jpg','skin_mC.jpg','skin_mS.jpg','skin_fA.jpg','skin_fC.jpg','brow.webp','eye.jpg','shoes.jpg','face.jpg','eye2.jpg','brow2.webp','lash.webp',...['curly01','afro01','short01','short02','short04','ponytail01','braid01','bob02','long01'].map(h=>`hair_${h}.webp`)];let n=0;const total=names.length+9,tick=x=>{prog(++n/total);return x};
   const j=f=>fetch('assets/'+f+(window.MJV||'')).then(r=>r.json()).then(tick),b=f=>fetch('assets/'+f+(window.MJV||'')).then(r=>r.json()).then(o=>{const t=atob(o.b64),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer}).then(tick);
-  const r=await Promise.all([j('players.json'),b('players.data.json'),j('anims.json'),b('anims.data.json'),load('suit_normal.jpg',false).then(tick),load('suit_ao.jpg',false).then(tick),load('face_bump.jpg',false).then(tick),...names.map(x=>load(x).then(tick))]);
-  G=r[0];BIN=r[1];AM=r[2];AB=new Int16Array(r[3]);NB=G.bones.length;G.bones.forEach((x,i)=>B[x[0]]=i);
+  const r=await Promise.all([j('players.json'),b('players.data.json'),j('anims.json'),b('anims.data.json'),j('motion.json'),b('motion.data.json'),load('suit_normal.jpg',false).then(tick),load('suit_ao.jpg',false).then(tick),load('face_bump.jpg',false).then(tick),...names.map(x=>load(x).then(tick))]);
+  G=r[0];BIN=r[1];AM=r[2];AB=new Int16Array(r[3]);NB=G.bones.length;initMotion(r[4],r[5],G.bones,G.arch.m0.joints);G.bones.forEach((x,i)=>B[x[0]]=i);
 }
 const geoCache={};
 function geo(a,p){const k=a+p;if(geoCache[k])return geoCache[k];const P=G.parts[p],q=G.arch[a].parts[p],g=new T.BufferGeometry(),u=new Uint16Array(BIN,...q.pos),v=new Float32Array(u.length);for(let i=0;i<u.length;i++)v[i]=q.lo[i%3]+u[i]/65535*(q.hi[i%3]-q.lo[i%3]);
@@ -40,6 +40,8 @@ const sampleInto=(clip,f,out,wrap)=>{const C=AM.clips[clip];let i0=Math.floor(f)
 const mixInto=(o,p,w,mask)=>{for(let j=0;j<NB;j++){const m=mask?w*mask[j]:w;if(m<=0)continue;const i=j*4,s=o[i]*p[i]+o[i+1]*p[i+1]+o[i+2]*p[i+2]+o[i+3]*p[i+3]<0?-1:1;let l=0;for(let e=0;e<4;e++){o[i+e]=o[i+e]*(1-m)+p[i+e]*m*s;l+=o[i+e]**2}l=1/Math.sqrt(l);for(let e=0;e<4;e++)o[i+e]*=l}const h=NB*4,m=mask?w*mask[0]:w;for(let e=0;e<3;e++)o[h+e]=o[h+e]*(1-m)+p[h+e]*m};
 const buf=()=>new Float32Array(NB*4+3);let t1,t2,UP,RP,RM;
 const v1=V(),v2=V(),v3=V(),v4=V(),v5=V(),v6=V(),q1=Q(),q2=Q(),q3=Q();
+const mvReset=f=>{for(const s of'LR')Object.assign(f[s],{on:false,st:0,ox:0,oy:0,oz:0})};
+const far0=dt=>dt<=0||dt>.09;
 const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 export class Player{
   constructor(pl,t,home,opt={}){
@@ -69,33 +71,35 @@ export class Player{
     if(hair&&hair!=='none'){const m=std({map:TX['hair_'+hair],color:new T.Color(hc).multiplyScalar(hair==='curly01'?3.4:1.5),roughness:hair==='curly01'?.72:.55,alphaTest:hair==='curly01'?.28:.35,side:T.DoubleSide,envMapIntensity:hair==='curly01'?.45:.8});
       if(hair==='curly01')m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float r=1.-vMapUv.y,k=floor(vMapUv.x*420.);diffuseColor.a*=smoothstep(0.,.008,r-.014*fract(sin(k*12.9898)*43758.5));diffuseColor.rgb*=mix(.55,1.,smoothstep(0.,.16,r));}')};
       this.mesh.hair=add('hair_'+hair,m)}
-    this.o=buf();this.prev=buf();this.fadeT=1;this.lastAct='';this.ph=(h%100)/100;this.sp=0;this.mv=0;this.side=0;this.k=A.joints[0][1]/AM.refHip;this.look=0;this.handR=V();this.handL=V();this.px=null;this.idle=h%50;
-    this.len=[A.joints[B.larmL],A.joints[B.handL]];sampleInto('idle',0,this.o,true);
+    this.o=buf();this.shown=buf();this.gap=buf();this.gapT=9;this.src='';this.mover=new Mover();this.fl={L:{st:0,x:0,z:0,ox:0,oy:0,oz:0},R:{st:0,x:0,z:0,ox:0,oy:0,oz:0}};this.lastAct='';this.ph=(h%100)/100;this.sp=0;this.mv=0;this.side=0;this.k=A.joints[0][1]/AM.refHip;this.look=0;this.handR=V();this.handL=V();this.px=null;this.idle=h%50;
+    this.len=[A.joints[B.larmL],A.joints[B.handL]];sampleInto('idle',0,this.o,true);this.shown.set(this.o);
   }
   dispose(){this.uni.dispose();this.root.traverse(o=>o.material&&o.material.dispose());this.sk.dispose()}
   // Players lean into a push-off, back when braking and inward on a cut, from how their speed is changing.
   leaning(vx,vz,f,dt){const k=1-Math.exp(-dt*14),ox=this.lvx||0,oz=this.lvz||0,big=Math.hypot(vx,vz)>16;this.lvx=big?0:ox+(vx-ox)*k;this.lvz=big?0:oz+(vz-oz)*k;const ax=big?0:(this.lvx-ox)/dt,az=big?0:(this.lvz-oz)/dt,j=1-Math.exp(-dt*9),lim=v=>Math.max(-.24,Math.min(.24,v));
-    this.lf=(this.lf||0)+(lim((ax*Math.sin(f)+az*Math.cos(f))*.016)-(this.lf||0))*j;this.lr=(this.lr||0)+(lim((ax*Math.cos(f)-az*Math.sin(f))*.015)-(this.lr||0))*j}
+    this.lf=(this.lf||0)+(lim((ax*Math.sin(f)+az*Math.cos(f))*.008)-(this.lf||0))*j;this.lr=(this.lr||0)+(lim((ax*Math.cos(f)-az*Math.sin(f))*.008)-(this.lr||0))*j}
   // q: {x,z,y,f,act,t,k,dur,tb,hung,hd} ; c: {ball:Vector3 of ball, holding, dr, defending, hoopX, arcade, big}
   update(q,c,dt){
-    const o=this.o;if(this.px!==null&&dt>0){const vx=(q.x-this.px)/dt,vz=(q.z-this.pz)/dt,s=Math.min(11,Math.hypot(vx,vz)),k=1-Math.exp(-dt*12);this.sp+=(s-this.sp)*k;this.leaning(vx,vz,q.f,dt);const fw=vx*Math.sin(q.f)+vz*Math.cos(q.f),sd=vx*Math.cos(q.f)-vz*Math.sin(q.f);this.mv+=(fw-this.mv)*k;this.side+=(sd-this.side)*k}this.px=q.x;this.pz=q.z;
-    const act=q.act;if(act==='spin'&&this.lastAct!=='spin')this.sd=q.hd<0?1:-1;const mv=act==='cross'||act==='back'||act==='spin'||act==='step',hs=this.hs=(this.hs??1)+((q.hd<0?-1:1)-(this.hs??1))*(1-Math.exp(-dt*17));if(act!==this.lastAct){this.prev.set(o);this.fadeT=0;this.lastAct=act}this.fadeT+=dt/(act==='dunk'||act==='shoot'?.1:.16);
-    const sp=this.sp,S=this.scale*this.k*AM.refHip/ .95,back=this.mv<-.4&&sp>.6||Math.abs(this.side)>Math.abs(this.mv)*1.3&&sp>.5;this.idle+=dt;
-    // locomotion
-    const L=back||c.defending&&sp<2.6;let cad;
-    if(L){this.ph+=dt*Math.max(.6,sp/2.4);sampleInto('defend',(this.mv<-.2?-1:1)*this.ph*AM.clips.defend.n,o,true)}
-    else{const wR=ease((sp-2)/2.6),wW=ease(sp/1.3);cad=sp/(1.35*(1-wR)+3.5*wR)*(1-wR*.12);this.ph+=dt*Math.max(cad,0);sampleInto(c.holding?'stance':'idle',this.idle*30*(c.holding?.5:.7),o,true);if(wW>0){sampleInto('jog',this.ph*AM.clips.jog.n,t1,true);if(wR>0){sampleInto(c.holding&&hs>0?'runB':'run',this.ph*AM.clips.run.n+.3,t2,true);mixInto(t1,t2,wR)}mixInto(o,t1,wW)}}
-    let ikR=0,ikL=0,spin=0,flip=0,tilt=0,yo=0;const TR=v5,TL=v6,turn=act==='spin'?this.sd*-ease(q.t/.46)*Math.PI*2:0,fx=Math.sin(q.f+turn),fz=Math.cos(q.f+turn),H=this.pl.h,loc=(v,r,u,f)=>v.set(q.x+fx*f-fz*r,q.y+u,q.z+fz*f+fx*r); // r = to the player's right
+    const o=this.o;if(this.px!==null&&dt>0){const vx=(q.x-this.px)/dt,vz=(q.z-this.pz)/dt,s=Math.min(11,Math.hypot(vx,vz)),k=1-Math.exp(-dt*12),far=Math.hypot(vx,vz)>16;this.vx=far?0:vx;this.vz=far?0:vz;if(far){mvReset(this.fl);this.mover.fresh=true}this.sp+=(s-this.sp)*k;this.leaning(vx,vz,q.f,dt);const fw=vx*Math.sin(q.f)+vz*Math.cos(q.f),sd=vx*Math.cos(q.f)-vz*Math.sin(q.f);this.mv+=(fw-this.mv)*k;this.side+=(sd-this.side)*k}this.px=q.x;this.pz=q.z;
+    const act=q.act;if(act==='spin'&&this.lastAct!=='spin'){this.sd=q.hd<0?1:-1;this.spins=(this.spins|0)+1}const mv=act==='cross'||act==='back'||act==='spin'||act==='step',hs=this.hs=(this.hs??1)+((q.hd<0?-1:1)-(this.hs??1))*(1-Math.exp(-dt*17));this.lastAct=act;
+    if(!isFinite(this.sp)){this.sp=this.mv=this.side=0;this.mover=new Mover()}const sp=this.sp,mo=this.mover,Sm=this.scale*this.k;let src='run',turn=0;mo.square=!!c.defending||sp<1.2;
+    // Backing up quickly on defence, people turn side-on and slide rather than run backwards.
+    {const vx=this.vx||0,vz=this.vz||0,s=Math.hypot(vx,vz);let tw=0;if(c.defending&&!act&&sp>2&&s>1.8){let b=(Math.atan2(vx,vz)-q.f)%(2*Math.PI);if(b>Math.PI)b-=2*Math.PI;if(b<-Math.PI)b+=2*Math.PI;const e=Math.abs(b)>2.6?Math.sign(this.tw)||Math.sign(b):Math.sign(b);if(Math.abs(b)>1.75){tw=(Math.abs(b)>2.6&&Math.sign(b)!==e?b+2*Math.PI*e:b)-e*1.65}tw=Math.max(-1.6,Math.min(1.6,tw))*ease((sp-2)/1.2)}
+      this.tw=(this.tw||0)+Math.max(-7*dt,Math.min(7*dt,(act?0:tw)-(this.tw||0)))}const face=q.f+this.tw;
+    mo.sense(this.vx||0,this.vz||0,face,Sm,dt);
+    const own=act==='shoot'||act==='layup'||act==='jump'||act==='dunk'||act==='fall'||act==='stun'||act==='cheer'; // these have their own pose; everything else is the motion library
+    if(act==='spin'){src='spin';turn=mo.spin(q.t/DRIBBLE.spin,this.sd,o,this.spins|0)}else if(own){src=act;mo.fresh=true}else mo.step(c.holding?'b':c.defending?'d':'f',q.hd<0?-1:1,dt,o);
+    let ikR=0,ikL=0,spin=0,flip=0,tilt=0,yo=0;const TR=v5,TL=v6,fx=Math.sin(face+turn),fz=Math.cos(face+turn),H=this.pl.h,loc=(v,r,u,f)=>v.set(q.x+fx*f-fz*r,q.y+u,q.z+fz*f+fx*r); // r = to the player's right
     const full=(clip,f)=>{sampleInto(clip,f,o,false)};
     if(act==='shoot')full('shoot',4+q.t*30*.96);
     else if(act==='layup'){full('layup',19+q.t*30*.98);const y=o[NB*4+1],R=AM.refHip;if(y>R)o[NB*4+1]=R+(y-R)*.55}
-    else if(act==='jump'){full('jump',2+q.t*30);const w=ease((q.t-.1)/.12)*ease((.85-q.t)/.2);ikR=w;ikL=w;loc(TR,.16,H*1.33+o[NB*4+1]*.45*this.scale-.35,.25);loc(TL,-.16,H*1.33+o[NB*4+1]*.45*this.scale-.35,.25)}
+    else if(act==='jump'){full('jump',2+q.t*30);const w=ease((q.t-.04)/.24)*ease((.9-q.t)/.25);ikR=w;ikL=w;loc(TR,.16,H*1.33+o[NB*4+1]*.45*this.scale-.35,.25);loc(TL,-.16,H*1.33+o[NB*4+1]*.45*this.scale-.35,.25)}
     else if(act==='dunk'){const s=Math.min(1,q.t/(q.dur||.8));full('layup',s<.12?26+s*30:36+s*4);o[NB*4+1]=AM.refHip*.98;const A=ease(s*3);const kind=q.k;if(c.arcade){if(kind===1)spin=ease(s)*Math.PI*2;if(kind===2)flip=ease((s-.08)/.8)*Math.PI*2;if(kind===4)spin=-ease(s)*Math.PI*4}
       sampleInto('stance',0,t1,false);const tuck=Math.sin(Math.min(1,s)*Math.PI);if(tuck>0)mixInto(o,t1,tuck*.75*(kind%2?1:.6),this.legs||=UP.map((v,i)=>v?0:i?1:0));
       const w=ease(s*4),wind=kind===3?Math.sin(s*Math.PI)*1:0;ikR=w;loc(TR,.18+wind*.5,H*(.75+.5*ease((s-.15)/.5))-wind*.5,.3-.35*Math.sin(Math.min(1,s*1.3)*Math.PI));if(kind===0||kind===2){ikL=w;loc(TL,-.12,H*(.75+.5*ease((s-.15)/.5)),.35-.35*Math.sin(Math.min(1,s*1.3)*Math.PI))}
       if(s>.82){const u=ease((s-.82)/.18);v4.set(c.hoopX-Math.sign(c.hoopX)*.18,3.13,0);TR.lerp(v4,u);if(ikL){v4.z=.14;TL.lerp(v4,u)}}if(flip||spin){ikR*=1-tuck*.0}}
-    else if(act==='fall'){const s=q.t;tilt=-ease(s/.3)*1.32*(1-ease((s-.95)/.5));yo=-ease(s/.3)*.1*this.pl.h*(1-ease((s-.95)/.5));sampleInto('stance',0,t1,false);mixInto(o,t1,.5);loc(TR,.6,.5,-.5);}
-    else if(act==='stun'){const w=Math.sin(Math.min(1,q.t/.45)*Math.PI);tilt=-w*.2;sampleInto('stance',0,t1,false);mixInto(o,t1,.6*w);ikR=ikL=w*.8;loc(TR,.75,H*.62,.1);loc(TL,-.75,H*.68,.05)}
+    else if(act==='fall'){const s=q.t;tilt=-ease(s/.3)*1.32*(1-ease((s-.95)/.5));yo=-ease(s/.3)*.1*this.pl.h*(1-ease((s-.95)/.5));full('stance',0);loc(TR,.6,.5,-.5);}
+    else if(act==='stun'){const w=Math.sin(Math.min(1,q.t/.45)*Math.PI);tilt=-w*.2;full('stance',0);ikR=ikL=w*.8;loc(TR,.75,H*.62,.1);loc(TL,-.75,H*.68,.05)}
     else if(act==='cheer'){const n=this.pl.star||hash(this.pl.name)%2?'cheer':'dance',l=AM.clips[n].n-1,f=(q.t*30)%(2*l);full(n,f>l?2*l-f:f);}
     else if(act==='pass'){sampleInto('pass',8+q.t*46,t1,false);mixInto(o,t1,ease(q.t/.08)*ease((.45-q.t)/.12),UP)}
     else if(act==='shove'){const w=ease(q.t/.1)*ease((.4-q.t)/.15);ikR=ikL=w;loc(TR,.2,H*.72,.7);loc(TL,-.2,H*.72,.7)}
@@ -105,27 +109,48 @@ export class Player{
     const ce=this.cel;if(ce){ce.t+=dt;if(c.holding||act&&act!=='cheer'||ce.t>ce.dur)this.cel=null;else if(!act&&ce.t>0){const t=ce.t,w=ease(t/.22)*ease((ce.dur-t)/.4);ikR=w;
       if(ce.k==='arms'){const b=Math.sin(t*10)*.05;ikL=w;loc(TR,.3,H*1.17+b,.12);loc(TL,-.3,H*1.17+b,.12)}else if(ce.k==='pump'){const b=.5+.5*Math.cos(t*15);loc(TR,.3,H*(.76+.24*b),.34)}
       else if(ce.k==='three')loc(TR,.24,H*1.19,.1);else if(ce.k==='point')loc(TR,.12,H*.98+Math.sin(t*8)*.03,.62);else{const b=Math.abs(Math.sin(t*11))*.17;ikL=w;loc(TR,.04+b,H*.76,.4);loc(TL,-.04-b,H*.76,.4)}}}
-    if(this.fadeT<1)mixInto(o,this.prev,1-ease(this.fadeT));
+    this.settle(src,dt);
     {const w=(act===''&&!c.holding&&!c.defending?1:0)*(1-ease(sp/1.1));this.rx=(this.rx||0)+(w-(this.rx||0))*Math.min(1,dt*7);if(this.rx>.01){if(!RP){RP=buf();for(let i=0;i<NB;i++)RP[i*4+3]=1;const set=(n,e,tw,z)=>{q1.setFromEuler(new T.Euler(...e));if(tw)q1.multiply(q2.setFromAxisAngle(v1.set(z,-1,0).normalize(),z*tw));q1.toArray(RP,B[n]*4)};for(const s of'LR'){const z=s==='L'?1:-1;set('uarm'+s,[.02,0,-z*.76]);set('larm'+s,[-.1,0,z*.12],.5,z);set('hand'+s,[0,0,z*.42],.3,z)}RP[NB*4+1]=AM.refHip;RM=G.bones.map(b=>/uarm|larm|hand/.test(b[0])?1:/fing|thumb/.test(b[0])?0:.65)}mixInto(o,RP,this.rx,RM)}}
     // write bones
     for(let i=0;i<NB;i++)this.bones[i].quaternion.set(o[i*4],o[i*4+1],o[i*4+2],o[i*4+3]);const hb=this.bones[0].position;hb.set(o[NB*4]*this.k,o[NB*4+1]*this.k,o[NB*4+2]*this.k);
     this.bones[B.head].scale.setScalar(c.big?1.7:1);
-    const r=this.root,hh=H*.55;r.position.set(q.x,q.y+yo,q.z);r.rotation.set(0,q.f+spin+turn,0);const lk=!act||mv||act==='steal'||act==='pass'?1:0;this.lk=(this.lk||0)+(lk-(this.lk||0))*Math.min(1,dt*12);this.tilt.rotation.set(tilt+flip+(this.lf||0)*this.lk,0,-(this.lr||0)*this.lk);this.tilt.position.set(0,flip?hh-Math.cos(flip)*hh:0,flip?-Math.sin(flip)*hh:0);
+    const r=this.root,hh=H*.55;r.position.set(q.x,q.y+yo,q.z);r.rotation.set(0,face+spin+turn,0);const lk=!act||mv||act==='steal'||act==='pass'?1:0;this.lk=(this.lk||0)+(lk-(this.lk||0))*Math.min(1,dt*12);this.tilt.rotation.set(tilt+flip+(this.lf||0)*this.lk,0,-(this.lr||0)*this.lk);this.tilt.position.set(0,flip?hh-Math.cos(flip)*hh:0,flip?-Math.sin(flip)*hh:0);
     // head follows the ball
-    let ly=Math.atan2(c.ball.x-q.x,c.ball.z-q.z)-q.f;ly=((ly+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;ly=Math.max(-1,Math.min(1,ly))*(act&&act!=='pass'?.2:1)*(Math.abs(ly)>2.4?0:1);this.look+=(ly-this.look)*Math.min(1,dt*8);q1.setFromAxisAngle(v1.set(0,1,0),this.look*.45);this.bones[B.neck].quaternion.premultiply(q1);this.bones[B.head].quaternion.premultiply(q1);
+    let ly=Math.atan2(c.ball.x-q.x,c.ball.z-q.z)-face;ly=((ly+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;ly=Math.max(-1,Math.min(1,ly))*(act&&act!=='pass'?.2:1)*(Math.abs(ly)>2.4?0:1);this.look+=(ly-this.look)*Math.min(1,dt*8);q1.setFromAxisAngle(v1.set(0,1,0),this.look*.45);this.bones[B.neck].quaternion.premultiply(q1);this.bones[B.head].quaternion.premultiply(q1);
     for(const s of'LR'){const z=s==='L'?1:-1;q1.setFromAxisAngle(v1.set(.35,0,1).normalize(),-z*(c.holding||act==='shoot'?.35:.6-.5*(this.rx||0)));this.bones[B['fing'+s]].quaternion.multiply(q1)}
     r.updateMatrixWorld(true);
+    this.feet(dt,q.y>.02||tilt||flip?0:src==='run'||src==='spin'?mo.down:src==='shoot'||src==='stun'||src==='cheer'?-1:0,q.y>.02||tilt||flip);
     // hands
     this.ballY=null;
     if(c.holding&&(act===''||act==='steal'||mv)){const u=((c.dr%1)+1)%1,run=ease(sp/4),yT=H*(.47+.05*run),bh=.12,a=Math.abs(2*u-1),swap=1-Math.min(1,Math.abs(hs)),y=(bh+(yT-bh)*Math.pow(a,.75))*(1-swap)+(bh+.1+(act==='back'?.25:0))*swap,br=(.3+.04*run)*hs,bf=(.34+.16*run)*(1-swap)+(act==='back'?-.3:.42)*swap;c.out.set(q.x+fx*bf-fz*br,y,q.z+fz*bf+fx*br);
       const hy=Math.max(y,yT*.74)+.1,wr=ease(hs*1.6+.3),wl=ease(-hs*1.6+.3);loc(TR,br,hy,bf-.06);loc(TL,br,hy,bf-.06);ikR=wr;ikL=wl;if(sp<3||mv){if(wr<.5){this.reach('R',loc(v4.clone(),.34,H*.55,.28),.7*(1-wr))}else this.reach('L',loc(v4.clone(),-.34,H*.55,.28),.7*(1-wl))}}
     const pre=(act==='shoot'&&q.t<.3||act==='layup'&&q.t<.4)&&c.holding;
     if(ikR>0)this.reach('R',TR,ikR);if(ikL>0)this.reach('L',TL,ikL);
+    // no arm moves faster than a person could swing it, so catching the ball or being bumped never makes one snap
+    {const A=this.arms||=['uarmR','larmR','uarmL','larmL'].map(n=>({b:this.bones[B[n]],q:null})),m=Math.max(.05,dt*(act==='shoot'||act==='dunk'?22:17));for(const a of A){if(a.q&&!far0(dt)){const d=a.q.angleTo(a.b.quaternion);if(d>m){a.b.quaternion.copy(a.q.slerp(a.b.quaternion,m/d));a.b.updateMatrixWorld(true)}}(a.q||=Q()).copy(a.b.quaternion)}}
     this.tip('R',this.handR);this.tip('L',this.handL);
     if(c.holding&&act&&act!=='steal'&&!mv){if(act==='dunk'&&!(q.k===0||q.k===2)||act==='layup'&&q.t>.42)c.out.copy(this.handR);else c.out.copy(this.handR).add(this.handL).multiplyScalar(.5);if(act==='shoot'&&q.t>.3)c.out.y+=.08;else if(act==='dunk'||act==='layup')c.out.y+=.08;if(q.t<.22&&this.lastBall)c.out.lerpVectors(this.lastBall,c.out,ease(q.t/.22));
       if(pre){this.reach('R',v5.set(c.out.x-fz*.12,c.out.y-.03,c.out.z+fx*.12),.8);this.reach('L',v6.set(c.out.x+fz*.12,c.out.y-.03,c.out.z-fx*.12),.8)}}
     else if(c.holding)(this.lastBall||=V()).copy(c.out);
   }
+  // Clips are joined by carrying the difference between the old pose and the new one over the join and letting it fade,
+  // so the body keeps moving through a change instead of freezing or snapping.
+  settle(src,dt){
+    const o=this.o,w=this.shown,g=this.gap,n=NB*4,T=src==='shoot'||src==='dunk'?.16:.26;if(src!==this.src||src==='run'&&this.mover.jumped){for(let i=0;i<n;i+=4){const ax=w[i],ay=w[i+1],az=w[i+2],aw=w[i+3],bx=-o[i],by=-o[i+1],bz=-o[i+2],bw=o[i+3];g[i]=aw*bx+ax*bw+ay*bz-az*by;g[i+1]=aw*by-ax*bz+ay*bw+az*bx;g[i+2]=aw*bz+ax*by-ay*bx+az*bw;g[i+3]=aw*bw-ax*bx-ay*by-az*bz;if(g[i+3]<0)for(let e=0;e<4;e++)g[i+e]*=-1}for(let e=0;e<3;e++)g[n+e]=w[n+e]-o[n+e];this.gapT=0;this.src=src}
+    this.mover.jumped=false;this.gapT+=dt;const k=this.gapT<T?1-ease(this.gapT/T):0;
+    if(k>0){for(let i=0;i<n;i+=4){let x=g[i]*k,y=g[i+1]*k,z=g[i+2]*k,a=1+(g[i+3]-1)*k;const l=1/Math.hypot(x,y,z,a);x*=l;y*=l;z*=l;a*=l;const bx=o[i],by=o[i+1],bz=o[i+2],bw=o[i+3];o[i]=a*bx+x*bw+y*bz-z*by;o[i+1]=a*by-x*bz+y*bw+z*bx;o[i+2]=a*bz+x*by-y*bx+z*bw;o[i+3]=a*bw-x*bx-y*by-z*bz}for(let e=0;e<3;e++)o[n+e]+=g[n+e]*k}
+    w.set(o)}
+  // A foot that is on the floor stays exactly where it landed until the captured step lifts it. `down` has a bit for each foot
+  // (left 1, right 2); -1 means judge by height.
+  feet(dt,down,air){const lim=.24*this.scale;let bit=1;for(const s of'LR'){const F=this.fl[s],toe=this.bones[B['toe'+s]],rest=this.A.joints[B['toe'+s]][1]*this.scale,p=v1.setFromMatrixPosition(toe.matrixWorld),c=down<0?p.y<rest+.035:!!(down&bit);bit=2;
+      // Left too far behind, a planted foot takes a quick step of its own to where the body needs it, one foot at a time.
+      const other=this.fl[s==='L'?'R':'L'],k=Math.exp(-dt*13);let lift=0;
+      if(F.st>0){F.st-=dt/.19;if(air||!c)F.st=0;else{const u=ease(1-Math.max(0,F.st)),le=Math.min(.09,.16/(this.sp+.01)),lx=(this.vx||0)*le,lz=(this.vz||0)*le;F.ox=F.sx+(lx-F.sx)*u;F.oz=F.sz+(lz-F.sz)*u;lift=Math.sin(Math.min(1,1-F.st)*Math.PI)*.055*this.scale;F.on=false}}
+      else if(!c||F.spent){F.on=false;F.ox*=k;F.oz*=k;if(!c)F.spent=false}else{if(!F.on){F.on=true;F.x=p.x+F.ox;F.z=p.z+F.oz}F.ox=F.x-p.x;F.oz=F.z-p.z;const l=Math.hypot(F.ox,F.oz);if(l>lim*(other.st>0?1.7:1)){if(this.sp>3.4)F.spent=true;else F.st=1;F.on=false;F.sx=F.ox;F.sz=F.oz;}}
+      const low=air?0:lift?lift+Math.max(0,rest-p.y):F.on?Math.max(-.07,Math.min(.12,rest-p.y)):Math.max(0,rest-p.y);F.oy+=(low-F.oy)*(1-Math.exp(-dt*30));
+      if(Math.abs(F.ox)+Math.abs(F.oz)+Math.abs(F.oy)>.003)this.step(s,F.ox,Math.max(F.oy,air?0:rest-p.y),F.oz)}}
+  step(s,x,y,z){const th=this.bones[B['thigh'+s]],sh=this.bones[B['shin'+s]],ft=this.bones[B['foot'+s]],H=v1.setFromMatrixPosition(th.matrixWorld),K=v2.setFromMatrixPosition(sh.matrixWorld),F=v3.setFromMatrixPosition(ft.matrixWorld),keep=ft.getWorldQuaternion(Q()),T0=v4.set(F.x+x,F.y+y,F.z+z),a=H.distanceTo(K),b=K.distanceTo(F),d=Math.min(H.distanceTo(T0),(a+b)*.998),dir=T0.sub(H).normalize(),Tg=dir.clone().multiplyScalar(d).add(H),pole=K.clone().sub(H);pole.addScaledVector(dir,-pole.dot(dir));if(pole.lengthSq()<1e-6)pole.set(Math.sin(this.pf||0),0,Math.cos(this.pf||0));pole.normalize();
+    const ca=Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d))),K2=H.clone().addScaledVector(dir,a*ca).addScaledVector(pole,a*Math.sqrt(1-ca*ca));this.aim(th,K.clone().sub(H),K2.sub(H));th.updateMatrixWorld(true);const K3=v2.setFromMatrixPosition(sh.matrixWorld),F3=v3.setFromMatrixPosition(ft.matrixWorld);this.aim(sh,F3.sub(K3).clone(),Tg.sub(K3));sh.updateMatrixWorld(true);sh.getWorldQuaternion(q2);ft.quaternion.copy(q2.invert().multiply(keep));ft.updateMatrixWorld(true)}
   tip(s,out){const h=this.bones[B['hand'+s]],f=this.bones[B['fing'+s]];out.setFromMatrixPosition(h.matrixWorld);v1.setFromMatrixPosition(f.matrixWorld);return out.lerp(v1,1.25)}
   reach(s,target,w){const ua=this.bones[B['uarm'+s]],la=this.bones[B['larm'+s]],ha=this.bones[B['hand'+s]];const S=v1.setFromMatrixPosition(ua.matrixWorld),E=v2.setFromMatrixPosition(la.matrixWorld),Hn=v3.setFromMatrixPosition(ha.matrixWorld);
     const T0=v4.copy(Hn).lerp(target,w),a=S.distanceTo(E),b=E.distanceTo(Hn),d=Math.min(S.distanceTo(T0),(a+b)*.995),dir=T0.sub(S).normalize();const Tg=dir.clone().multiplyScalar(d).add(S);const pole=E.clone().sub(S);pole.y-=.12*w;pole.addScaledVector(dir,-pole.dot(dir));if(pole.lengthSq()<1e-5)pole.set(0,-1,0);pole.normalize();
