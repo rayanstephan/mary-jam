@@ -162,4 +162,5 @@ export class Player{
     const ca=Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d))),E2=S.clone().addScaledVector(dir,a*ca).addScaledVector(pole,a*Math.sqrt(1-ca*ca));this.aim(ua,E.clone().sub(S),E2.clone().sub(S));ua.updateMatrixWorld(true);const E3=v2.setFromMatrixPosition(la.matrixWorld),H3=v3.setFromMatrixPosition(ha.matrixWorld);this.aim(la,H3.sub(E3).clone(),Tg.sub(E3));la.updateMatrixWorld(true)}
   aim(bone,from,to){q1.setFromUnitVectors(from.normalize(),to.normalize());bone.parent.getWorldQuaternion(q2);q3.copy(q2).invert().multiply(q1).multiply(q2);bone.quaternion.premultiply(q3)}
 }
+export const boneIndex=()=>B; // bone name to its place in Player.bones
 export const poseStill=(p,clip,f)=>{sampleInto(clip,f,p.o,true);for(let i=0;i<NB;i++)p.bones[i].quaternion.set(p.o[i*4],p.o[i*4+1],p.o[i*4+2],p.o[i*4+3]);p.bones[0].position.set(p.o[NB*4]*p.k,p.o[NB*4+1]*p.k,p.o[NB*4+2]*p.k);p.root.updateMatrixWorld(true)};
