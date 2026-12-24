@@ -63,6 +63,8 @@ CROP={
 'James Harden':(.51,.27,.5),'Jonathan Kuminga':(.5,.42,.36),'Julius Randle':(.46,.53,.36),'Matas Buzelis':(.55,.28,.45),'Max Strus':(.5,.17,.36),'Myles Turner':(.52,.21,.3),
 'Darryn Peterson':(.54,.16,.34),'Jusuf Nurkić':(.52,.22,.42),'Kawhi Leonard':(.45,.2,.42),'Keyonte George':(.52,.2,.42),'Stephon Castle':(.46,.3,.5),'Trae Young':(.48,.17,.32),
 'OG Anunoby':(.5,.17,.36),'Onyeka Okongwu':(.43,.15,.4),'Pelle Larsson':(.45,.15,.3),'Tyler Herro':(.47,.18,.42),'VJ Edgecombe':(.49,.12,.25),'Walker Kessler':(.66,.38,.32),'Zion Williamson':(.5,.16,.34),
+'Bryce Cotton':(.48,.2,.34),'Zylan Cheatham':(.76,.1,.24),'John Jenkins':(.53,.2,.5),'Keanu Pinder':(.68,.2,.4),'Raul Neto':(.45,.1,.2),'Chris Goulding':(.55,.45,1),'Joe Ingles':(.53,.15,.28),
+'Charles Bediako':(.65,.52,.34),'Kristian Doolittle':(.58,.23,.28),'Yannis Morin':(.51,.2,.5),'Elijah Pepper':(.52,.33,.5),'Tyler Harvey':(.43,.16,.3),
 }
 FREE=re.compile(r'^(cc0|cc[ -]by(-sa)?[ -]|public domain|pd|attribution|no restrictions)',re.I)
 
