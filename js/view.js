@@ -30,11 +30,11 @@ export class View{
   // The scoring team celebrates: the scorer first, then the others.
   celebrate(team,by,big){const any=a=>a[Math.random()*a.length|0],n=this.cfg.n;this.players.forEach((p,i)=>{if((i<n?0:1)!==team)return;const me=i===by;p.cel={k:me?(big===3?any(['three','arms']):big?any(['arms','pump']):any(['pump','point'])):any(['clap','clap','arms','pump']),t:me?0:-.15-Math.random()*.35,dur:me?2.6:1.7+Math.random()*.6}})}
   // Arcade mode only: the hoop goes up in the scoring team's colours. See boom.js for the sizes.
-  explode(team,power){this.boom.fire(this.cfg.teams[team],team?-1:1,power);if(!gentle())this.shake=Math.max(this.shake,.3+power*.2)}
+  explode(team,power,side=team?-1:1){this.boom.fire(this.cfg.teams[team],side,power);if(!gentle())this.shake=Math.max(this.shake,.3+power*.2)}
   puff(x,y,z,c,sz,l,v=.6){const f=this.fx[this.fi=(this.fi+1)%this.fx.length];f.s.visible=true;f.s.position.set(x,y,z);f.s.material.color.set(c);f.s.scale.setScalar(sz);f.sz=sz;f.l=f.L=l;f.v.set((Math.random()-.5)*v,Math.random()*v+.4*v,(Math.random()-.5)*v)}
   frame(g,dt,meUser,colours){ // g: {p,b,dr,pos,ph,sc}
     this.t+=dt;const arcade=this.cfg.mode==='arcade';const b=g.b,held=b.st==='held',won=g.ph==='over'?(g.s[0]>g.s[1]?0:1):-1;this.won=won<0?0:(this.won||0)+dt;let dunk=null;
-    this.players.forEach((p,i)=>{const q=g.p[i];if(!q)return;if((q.sk|0)!==(p.sk|0))p=this.sub(i,q.sk|0);const holding=held&&b.h===i;if(q.act==='dunk')dunk=q;p.update(won>=0&&(i<this.cfg.n?0:1)===won?{...q,act:'cheer',t:this.won}:q,{ball:this.bp,holding,dr:g.dr,defending:g.pos!==(i<this.cfg.n?0:1)&&g.ph==='play',hoopX:i<this.cfg.n?HX:-HX,arcade,big:this.big,out:p.out},dt);
+    this.players.forEach((p,i)=>{const q=g.p[i];if(!q)return;if((q.sk|0)!==(p.sk|0))p=this.sub(i,q.sk|0);const holding=held&&b.h===i;if(q.act==='dunk')dunk=q;p.update(won>=0&&(i<this.cfg.n?0:1)===won?{...q,act:'cheer',t:this.won}:q,{ball:this.bp,holding,dr:g.dr,defending:g.pos!==(i<this.cfg.n?0:1)&&g.ph==='play',hoopX:g.pr?HX*g.pr.side:i<this.cfg.n?HX:-HX,arcade,big:this.big,out:p.out},dt);
       const r=this.rings[i],u=q.user;r.visible=!!u;if(u){r.position.set(q.x,.02,q.z);r.material.color.set(u===meUser?'#ffd23a':colours&&colours[u]||'#7fd4ff')}
       if(q.fire&&Math.random()<dt*30)this.puff(q.x+(Math.random()-.5)*.5,q.y+Math.random()*1.4,q.z+(Math.random()-.5)*.5,'#ff6a1a',.35,.4,1.2);if(q.tb&&Math.random()<dt*20)this.puff(q.x,.12,q.z,'#8fc7ff',.3,.25,.4)});
     const pb=this.bp.clone();if(held&&this.players[b.h]){const o=this.players[b.h].out;if(!this.wasHeld){this.off.copy(this.bp).sub(o);this.wasHeld=true}this.bp.copy(o).add(this.off)}else{const o=new T.Vector3(b.x,b.y,b.z);if(this.wasHeld){this.off.copy(this.bp).sub(o);if(this.off.length()>1.6)this.off.setLength(1.6);this.wasHeld=false}this.bp.copy(o).add(this.off)}this.off.multiplyScalar(Math.exp(-dt*16));
@@ -45,7 +45,7 @@ export class View{
     this.arena.score(g.s||[0,0],g.clock||0,g.q,g.pr?'PRACTICE':g.ct&&g.ct.y!=='three'?'ROUND '+Math.min(g.ct.r,g.ct.n):'');this.contestFrame(g,dt);this.boom.update(dt);this.ref.update(g,dt,this.bp);if(g.pr)this.ref.p.root.visible=false;this.arena.update(dt,this.t,g.pr||g.clock<g.sc||g.ct&&g.ct.y!=='duel'?-1:Math.max(0,g.sc)); // dark once the quarter will end first
     if(!this.orbit)this.tape.record(this,dt);
     // broadcast camera
-    const as=this.cam.aspect,k=1-Math.exp(-dt*(dunk?5:3.2)),me=g.p.find(q=>q.user&&q.user===meUser);let tx=this.bp.x,tz=this.bp.z;if(me){tx=lerp(tx,me.x,g.pr?.5:.3);tz=lerp(tz,me.z,.4)}if(held&&g.ph==='play')tx+=g.pos?-1.3:1.3;const lim=as>1.55?8.4:9.6;tx=Math.max(-lim,Math.min(lim,tx));this.cx=lerp(this.cx,tx,k);this.cz=lerp(this.cz,tz,k);this.zoom=lerp(this.zoom,dunk?(arcade?.74:.8):1,1-Math.exp(-dt*4));this.shake=Math.max(0,this.shake-dt*2.2);
+    const as=this.cam.aspect,k=1-Math.exp(-dt*(dunk?5:3.2)),me=g.p.find(q=>q.user&&q.user===meUser);let tx=this.bp.x,tz=this.bp.z;if(me){tx=lerp(tx,me.x,g.pr?.5:.3);tz=lerp(tz,me.z,.4)}if(held&&g.ph==='play')tx+=g.pr?1.3*g.pr.side:g.pos?-1.3:1.3;const lim=as>1.55?8.4:9.6;tx=Math.max(-lim,Math.min(lim,tx));this.cx=lerp(this.cx,tx,k);this.cz=lerp(this.cz,tz,k);this.zoom=lerp(this.zoom,dunk?(arcade?.74:.8):1,1-Math.exp(-dt*4));this.shake=Math.max(0,this.shake-dt*2.2);
     this.inside=!!(g.ct&&g.ct.y==='three'&&!this.orbit);this.end=false;const fresh=this.cut||this.mode!==this.camera;this.cut=false;this.mode=this.camera;if(this.orbit){const a=this.t*.12;this.cam.position.set(Math.sin(a)*3+this.cx*.6,2.3,10.5);this.cam.lookAt(this.cx*.8,1.5,0);this.cam.fov=as<1?52:34}
     else if(g.ct&&g.ct.y==='three'&&g.p[g.ct.by])this.behind(g.p[g.ct.by],g.ct.by<this.cfg.n?HX:-HX,dt);
     else if(this.camera==='end')this.downCourt(g,me,dt,fresh,dunk);
@@ -54,7 +54,7 @@ export class View{
   // The view from behind the attack: high at one end, looking up the court at the hoop the ball is going to. When the ball changes hands it swings round
   // past the near side line. `dir` is the way it faces (1 is towards +x); `turned` is how long ago it last changed, for the controls in main.js.
   downCourt(g,me,dt,fresh,dunk){
-    const n=this.cfg.n,by=g.ct&&g.ct.y!=='duel'&&g.p[g.ct.by]?g.ct.by:-1,want=by>=0?(by<n?1:-1):g.ph==='tip'&&me?(g.p.indexOf(me)<n?1:-1):g.pos?-1:1;
+    const n=this.cfg.n,by=g.ct&&g.ct.y!=='duel'&&g.p[g.ct.by]?g.ct.by:-1,want=g.pr?g.pr.side:by>=0?(by<n?1:-1):g.ph==='tip'&&me?(g.p.indexOf(me)<n?1:-1):g.pos?-1:1;
     if(fresh){this.dir=want;this.ang=want>0?0:-Math.PI;this.wait=0;this.turned=9}this.turned+=dt;
     // after a basket it stays to show it, and a ball nobody holds yet hasn't changed hands
     if(want!==this.dir&&g.ph!=='score'&&g.ph!=='over'&&(g.b.st==='held'||g.ph!=='play')){if((this.wait+=dt)>.3){this.dir=want;this.wait=0;this.turned=0}}else this.wait=0;

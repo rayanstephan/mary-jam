@@ -22,7 +22,7 @@ export class Sim{
   // How good computer player q is. On Extreme only the other side is extreme: teammates of the only people playing stay at Hard.
   grade(q){if(this.cfg.level!=='extreme')return this.lv;let own=false,foe=false;for(const k in this.users)if(this.users[k].team===q.team)own=true;else foe=true;return own&&!foe?LEVEL.hard:this.lv}
   sharp(q){return !q.user&&!!this.grade(q).iq} // an Extreme computer player: guards the ball, braces for shoves, goes up with dunkers
-  hoop(team){return team?-HX:HX}
+  hoop(team){return this.pr?HX*this.pr.side:team?-HX:HX}
   addUser(uid,team,lock,want){const c=this.p.filter(q=>q.team===team&&!q.user);const q=c.find(q=>want==='star'&&q.star)||c.find(q=>!q.star||c.length===1)||c[0];if(!q)return null;q.user=uid;this.users[uid]={uid,team,lock,home:q.id,prev:null};if(this.ct&&this.ct.k===0&&this.ct.st==='ready'){this.ctOrder();this.ctPlace()}if(this.tip&&this.tip.t<.5)this.tipOff();return q} // people take the jump ball themselves
   dropUser(uid){this.p.forEach(q=>q.user===uid&&(q.user=null));delete this.users[uid]}
   setup(team,centre){ // give the ball to `team`: a tip-off from the centre, or an inbound from wherever the ball went dead
