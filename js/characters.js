@@ -83,9 +83,11 @@ export class Player{
     const o=this.o;if(this.px!==null&&dt>0){const vx=(q.x-this.px)/dt,vz=(q.z-this.pz)/dt,s=Math.min(11,Math.hypot(vx,vz)),k=1-Math.exp(-dt*12),far=Math.hypot(vx,vz)>16;this.vx=far?0:vx;this.vz=far?0:vz;if(far){mvReset(this.fl);this.mover.fresh=true}this.sp+=(s-this.sp)*k;this.leaning(vx,vz,q.f,dt);const fw=vx*Math.sin(q.f)+vz*Math.cos(q.f),sd=vx*Math.cos(q.f)-vz*Math.sin(q.f);this.mv+=(fw-this.mv)*k;this.side+=(sd-this.side)*k}this.px=q.x;this.pz=q.z;
     const act=q.act;if(act==='spin'&&this.lastAct!=='spin'){this.sd=q.hd<0?1:-1;this.spins=(this.spins|0)+1}const mv=act==='cross'||act==='back'||act==='spin'||act==='step',hs=this.hs=(this.hs??1)+((q.hd<0?-1:1)-(this.hs??1))*(1-Math.exp(-dt*17));this.lastAct=act;
     if(!isFinite(this.sp)){this.sp=this.mv=this.side=0;this.mover=new Mover()}const sp=this.sp,mo=this.mover,Sm=this.scale*this.k;let src='run',turn=0;mo.square=!!c.defending||sp<1.2;
-    // Backing up quickly on defence, people turn side-on and slide rather than run backwards.
-    {const vx=this.vx||0,vz=this.vz||0,s=Math.hypot(vx,vz);let tw=0;if(c.defending&&!act&&sp>2&&s>1.8){let b=(Math.atan2(vx,vz)-q.f)%(2*Math.PI);if(b>Math.PI)b-=2*Math.PI;if(b<-Math.PI)b+=2*Math.PI;const e=Math.abs(b)>2.6?Math.sign(this.tw)||Math.sign(b):Math.sign(b);if(Math.abs(b)>1.75){tw=(Math.abs(b)>2.6&&Math.sign(b)!==e?b+2*Math.PI*e:b)-e*1.65}tw=Math.max(-1.6,Math.min(1.6,tw))*ease((sp-2)/1.2)}
-      this.tw=(this.tw||0)+Math.max(-7*dt,Math.min(7*dt,(act?0:tw)-(this.tw||0)))}const face=q.f+this.tw;
+    // Defenders watch the ball, but legs only go so fast sideways or backwards: backing up they turn side-on and slide, and to really
+    // cover ground they turn their hips and run, as people do. The head keeps looking at the ball.
+    {const vx=this.vx||0,vz=this.vz||0,s=Math.hypot(vx,vz);let tw=0;if(c.defending&&!act&&sp>1.3&&s>1.1){let b=(Math.atan2(vx,vz)-q.f)%(2*Math.PI);if(b>Math.PI)b-=2*Math.PI;if(b<-Math.PI)b+=2*Math.PI;
+        const lim=1.65-1.3*ease((sp-3.2)/1),e=Math.abs(b)>2.6?Math.sign(this.tw)||Math.sign(b):Math.sign(b),bb=Math.abs(b)>2.6&&Math.sign(b)!==e?b+2*Math.PI*e:b;if(Math.abs(bb)>lim)tw=bb-e*lim;tw=Math.max(-2.9,Math.min(2.9,tw))*ease((sp-1.3)/.8)}
+      this.tw=(this.tw||0)+Math.max(-5.5*dt,Math.min(5.5*dt,(act?0:tw)-(this.tw||0)))}const face=q.f+this.tw;
     mo.sense(this.vx||0,this.vz||0,face,Sm,dt);
     const own=act==='shoot'||act==='layup'||act==='jump'||act==='dunk'||act==='fall'||act==='stun'||act==='cheer'||act==='fake'; // these have their own pose; everything else is the motion library
     if(act==='spin'){src='spin';turn=mo.spin(q.t/DRIBBLE.spin,this.sd,o,this.spins|0)}else if(own){src=act;mo.fresh=true}else mo.step(c.holding&&!q.nod?'b':c.defending?'d':'f',q.hd<0?-1:1,dt,o);
