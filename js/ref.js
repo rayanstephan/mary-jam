@@ -8,11 +8,11 @@ const TIME={travel:1.7,three3:1.7,point:1.5,hold:9,up:.7,foul:1.5,line:1.6,three
 function shirt(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#f3f3f1';x.fillRect(0,0,512,512);x.fillStyle='#121316';for(let i=0;i<512;i+=26)x.fillRect(i,0,13,512);x.fillRect(0,212,512,300);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
 export class Ref{
   constructor(scene){
-    const p=this.p=new Player({name:'Referee',num:'',h:1.86,hair:'short01'},{id:'',name:'',city:'',c1:'#121316',c2:'#121316',c3:'#ffffff'},true);p.uni.dispose();const m=p.mesh.jersey.material;this.tex=m.map=shirt();p.mesh.belt.material.color.set('#121316');p.mesh.shoes.material.color.set('#1b1c20');p.mesh.socks.material.color.set('#121316');
+    const p=this.p=new Player({name:'Referee',num:'',h:1.86},{id:'',name:'',city:'',c1:'#121316',c2:'#121316',c3:'#ffffff'},true);p.uni.dispose();const m=p.mesh.jersey.material;this.tex=m.map=shirt();p.mesh.belt.material.color.set('#121316');p.mesh.shoes.material.color.set('#1b1c20');p.mesh.socks.material.color.set('#121316');
     // long trousers and short striped sleeves, painted on the body and pushed out a little so they hang like cloth
     const b=p.mesh.body.material,f=b.onBeforeCompile;b.customProgramCacheKey=()=>'ref';b.onBeforeCompile=s=>{f(s);
       s.vertexShader='varying vec3 vRp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRp=position;transformed+=objectNormal*(step(position.y,1.3)*step(abs(position.x),.45)*.03+step(1.45,position.y)*step(.19,abs(position.x))*step(abs(position.x),.4)*.022);');
-      s.fragmentShader='varying vec3 vRp;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vRp.y<1.3&&abs(vRp.x)<.45)diffuseColor.rgb=vec3(.008,.008,.01);else if(vRp.y>1.45&&vRp.y<1.93&&abs(vRp.x)>.125&&abs(vRp.x)<.4)diffuseColor.rgb=mix(vec3(.9),vec3(.008),step(.5,fract(abs(vRp.x)*13.)));')};
+      s.fragmentShader='varying vec3 vRp;\n'+s.fragmentShader.replace('#include <alphamap_fragment>','#include <alphamap_fragment>\nif(vRp.y<1.3&&abs(vRp.x)<.45)diffuseColor.rgb=vec3(.008,.008,.01);else if(vRp.y>1.45&&vRp.y<1.93&&abs(vRp.x)>.125&&abs(vRp.x)<.4)diffuseColor.rgb=mix(vec3(.9),vec3(.008),step(.5,fract(abs(vRp.x)*13.)));')};
     p.root.visible=false;scene.add(p.root);this.scene=scene;this.out=new T.Vector3();this.q={x:0,z:-2.8,y:0,f:0,act:'',t:0,k:0};this.vx=this.vz=0;this.at=null;this.next=null}
   dispose(){this.scene.remove(this.p.root);this.tex.dispose();this.p.dispose()}
   sign(k,dir=0){this.q.act='sign';this.q.k=k;this.q.t=0;this.dir=dir;this.next=null}
