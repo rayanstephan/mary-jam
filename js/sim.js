@@ -1,5 +1,5 @@
 // The game itself: rules, ball physics, shooting, defence and computer players. No graphics in here.
-import {rules} from './rules.js';
+import {rules} from './rules.js';import {fouls} from './fouls.js';
 export const HL=14.325,HW=7.62,HX=12.725,RIM=3.05,RR=.2286,BR=.12,G=9.81;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot,rnd=Math.random,TAU=Math.PI*2;
 const turn=(a,b,m)=>{let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return a+clamp(d,-m,m)};
@@ -13,11 +13,11 @@ const right=q=>[-Math.cos(q.f),Math.sin(q.f)],mass=q=>1+(q.h-1.9)*1.1;
 export class Sim{
   constructor(cfg){ // cfg:{mode,n,level,quarter(sec),teams:[{players:[...]}x2]}
     this.cfg=cfg;this.arc=cfg.mode==='arcade';this.R=this.arc?0:{easy:1,medium:2,hard:3}[cfg.level]||1;this.front=false;this.t8=0;this.tip=this.thr=null;this.lv=LEVEL[cfg.level]||LEVEL.easy;this.n=cfg.n;this.p=[];
-    cfg.teams.forEach((t,ti)=>t.players.slice(0,cfg.n).forEach((q,i)=>this.p.push({id:this.p.length,team:ti,slot:i,name:q.name,num:q.num,h:q.h,s:q.s,star:!!q.star,user:null,x:0,z:0,y:0,vx:0,vz:0,vy:0,f:0,act:'',t:0,k:0,turbo:1,hot:0,fire:false,cd:0,ai:{t:rnd(),tx:0,tz:0,cut:0,side:1},pts:0,idle:9,hd:1,bst:0,frz:0,combo:0,mvx:0,mvz:0,key:0,nod:0})));
+    cfg.teams.forEach((t,ti)=>t.players.slice(0,cfg.n).forEach((q,i)=>this.p.push({id:this.p.length,team:ti,slot:i,name:q.name,num:q.num,h:q.h,s:q.s,star:!!q.star,user:null,x:0,z:0,y:0,vx:0,vz:0,vy:0,f:0,act:'',t:0,k:0,turbo:1,hot:0,fire:false,cd:0,ai:{t:rnd(),tx:0,tz:0,cut:0,side:1},pts:0,idle:9,hd:1,bst:0,frz:0,combo:0,mvx:0,mvz:0,key:0,nod:0,pf:0,sk:0,still:0})));
     this.users={};this.s=[0,0];this.q=1;this.clock=cfg.quarter;this.sc=24;this.ph='tip';this.pt=1.6;this.tick=0;this.ev=[];this.evn=0;this.pos=0;this.dr=0;
-    this.inb=-1;this.foul=null;this.ft=null;this.quiet=0;this.b={x:0,y:1,z:0,vx:0,vy:0,vz:0,st:'held',h:0,t:0};this.tipOff();
+    this.inb=-1;this.foul=null;this.ft=null;this.quiet=0;this.b={x:0,y:1,z:0,vx:0,vy:0,vz:0,st:'held',h:0,t:0};this.used=[0,0];this.keep=0;this.foulSetup();this.tipOff();
   }
-  emit(type,a=-1,b=0){this.ev.push([++this.evn,type,a,b]);if(this.ev.length>10)this.ev.shift()}
+  emit(type,a=-1,b=0,c=0){this.ev.push(c?[++this.evn,type,a,b,c]:[++this.evn,type,a,b]);if(this.ev.length>10)this.ev.shift()}
   hoop(team){return team?-HX:HX}
   addUser(uid,team,lock,want){const c=this.p.filter(q=>q.team===team&&!q.user);const q=c.find(q=>want==='star'&&q.star)||c.find(q=>!q.star||c.length===1)||c[0];if(!q)return null;q.user=uid;this.users[uid]={uid,team,lock,home:q.id,prev:null};if(this.tip&&this.tip.t<.5)this.tipOff();return q} // people take the jump ball themselves
   dropUser(uid){this.p.forEach(q=>q.user===uid&&(q.user=null));delete this.users[uid]}
@@ -37,7 +37,7 @@ export class Sim{
   step(dt,inp){
     this.tick++;this.dr+=dt*1.75;const b=this.b;b.t+=dt;
     if(this.ph==='over')return;
-    if(this.ph!=='tip')this.tip=null;if(this.ph!=='inb')this.thr=null;if(this.ph==='ft')this.line(dt);else if(this.tip||this.thr){}else if(this.ph!=='play'){this.pt-=dt;if(this.pt<=0){if(this.ph==='score')this.again(1-this.pos,-(this.pos?1:-1)*HL,this.b.z);else if(this.ph==='foul')this.lineUp();else if(this.ph==='dead')this.again(this.next,this.spot[0],this.spot[1]);else if(this.ph==='quarter'){this.q++;this.clock=this.q>4?60:this.cfg.quarter;this.emit('quarter',-1,this.q);if(this.q>4)this.tipOff();else if(!this.arc&&this.n>1)this.throwIn(this.q%2?0:1,0,-HW);else{this.setup(this.q%2?0:1,true);this.ph='tip';this.pt=1.2}}else{this.ph='play';this.emit('start')}}}
+    if(this.ph!=='tip')this.tip=null;if(this.ph!=='inb')this.thr=null;if(this.ph==='ft')this.line(dt);else if(this.tip||this.thr){}else if(this.ph!=='play'){this.pt-=dt;if(this.pt<=0){if(this.ph==='score')this.again(1-this.pos,-(this.pos?1:-1)*HL,this.b.z);else if(this.ph==='foul')this.lineUp();else if(this.ph==='dead')this.again(this.next,this.spot[0],this.spot[1]);else if(this.ph==='quarter'){this.q++;this.clock=this.q>4?60:this.cfg.quarter;this.tf=[0,0];this.substitute();this.emit('quarter',-1,this.q);if(this.q>4)this.tipOff();else if(!this.arc&&this.n>1)this.throwIn(this.q%2?0:1,0,-HW);else{this.setup(this.q%2?0:1,true);this.ph='tip';this.pt=1.2}}else{this.ph='play';this.emit('start')}}}
     else{const free=b.shot&&b.shot.kind==='ft';this.quiet+=dt;if(!this.foul&&!free)this.clock-=dt; // the clock stops for a foul, and until a free throw is over
       if(!this.foul&&(b.st==='held'||b.st==='pass')){this.sc=Math.max(0,this.sc-dt);if(this.sc<=0&&b.st==='held'&&!SHOOTING.includes(this.p[b.h].act)){this.emit('violation');this.dead(1-this.pos)}} // a shot already started still counts
       if(this.foul)this.settle();else if(this.clock<=0&&b.st!=='shot'&&this.ph==='play'){this.clock=0;this.emit('buzzer');if(this.q>=4&&this.s[0]!==this.s[1]){this.ph='over';this.emit('over',this.s[0]>this.s[1]?0:1);this.p.forEach(q=>{if(q.team===(this.s[0]>this.s[1]?0:1)){q.act='cheer';q.t=0}});return}this.ph='quarter';this.pt=2.6}}
@@ -47,17 +47,17 @@ export class Sim{
     for(const q of this.p)this.player(q,dt);
     this.collide(dt);for(let i=0;i<4;i++)this.ball(dt/4);if(this.ph==='play')this.watch(dt);
   }
-  again(team,x,z){if(!this.arc&&this.n>1)this.throwIn(team,x,z);else{this.setup(team);this.ph='play'}}
-  // ---- Fouls (Realistic only). Every foul is on a shot, so every foul means free throws. They get likelier the longer there hasn't been one.
+  again(team,x,z){this.substitute();const keep=this.keep;this.keep=0;if(!this.arc&&this.n>1)this.throwIn(team,x,z);else{this.setup(team);this.ph='play'}if(keep)this.sc=Math.min(24,keep)}
+  // ---- Fouls on a shot (Realistic only). The other kinds are in fouls.js.
   fouled(q,s,p){ // did defender q foul shooter s? The shot plays out first: if it goes in, it counts and there is one free throw.
     if(this.arc||this.foul||this.ph!=='play'||s.act==='')return false;
-    if(rnd()>=p*(q.user?.45:1)*(s.user?1.3:1)*clamp(this.quiet/45,.1,2.2))return false;
-    const sh=this.b.st==='shot'?this.b.shot:null;this.foul={on:s.id,by:q.id,n:sh?sh.pts:s.act==='shoot'&&this.is3(s)?3:2,t:this.tick};this.quiet=0;this.emit('foul',s.id,q.id);return true}
+    if(rnd()>=p*(q.user?.45:1)*(s.user?1.3:1)*this.pace())return false;
+    const sh=this.b.st==='shot'?this.b.shot:null;this.foul={on:s.id,by:q.id,n:sh?sh.pts:s.act==='shoot'&&this.is3(s)?3:2,t:this.tick};this.foul.n+=this.called(q,s,0);return true}
   settle(){const f=this.foul,b=this.b,q=this.p[f.on],s=b.shot;
     const on=b.st==='held'?b.h===f.on&&SHOOTING.includes(q.act):b.st==='shot'&&s.by===f.on&&s.live&&!(b.vy<0&&b.y<RIM-.4);
     if(!on||this.tick-f.t>300)this.award(f.n)}
-  award(n){this.ft={by:this.foul.on,i:0,n,st:0,t:0};this.foul=null;this.ph='foul';this.pt=1.1}
-  lineUp(){const q=this.p[this.ft.by];this.ph='ft';this.pos=q.team;this.sc=24;for(const o of this.p)if(o.act!=='dunk'||o.hung){o.act='';o.t=0;o.vy=0}this.toss(q)}
+  award(n){this.ft={by:this.foul.on,i:0,n,st:0,t:0};this.foul=null;this.ph='foul';this.pt=1.25}
+  lineUp(){const q=this.p[this.ft.by];this.substitute();this.ph='ft';this.pos=q.team;this.sc=24;this.front=true;for(const o of this.p)if(o.act!=='dunk'||o.hung){o.act='';o.t=0;o.vy=0}this.toss(q)}
   lane(q){ // where everyone stands for a free throw
     const F=this.ft,sh=this.p[F.by],hx=this.hoop(sh.team),d=Math.sign(hx);if(q===sh)return[d*(HL-5.95),0];
     const i=this.p.filter(o=>o.team===q.team&&o!==sh).indexOf(q);if(q.team!==sh.team)return[[d*(HL-2.55),2.85],[d*(HL-2.55),-2.85],[d*(HL-4.45),2.85],[d*4.6,-3.4],[d*4.6,3.4]][i];
@@ -71,6 +71,7 @@ export class Sim{
   ftChance(q,err){if(!q.user)return clamp(.42+q.s[0]*.0042,.4,.95);const w=.055*this.lv.aid;if(err==null)return .7;if(Math.abs(err)<w){q.green=1;return .98}return clamp(.95-Math.abs(err)*2/this.lv.aid,.3,.85)}
   dead(team){const b=this.b;this.spot=[clamp(b.x,-HL,HL),clamp(b.z,-HW,HW)];this.ph='dead';this.pt=1.3;this.next=team;this.b.st='dead';this.inbounder(team)}
   player(q,dt){
+    q.still=hyp(q.vx,q.vz)<1.3&&!q.act?q.still+dt:0;
     q.t+=dt;q.cd=Math.max(0,q.cd-dt);const u=q.user&&this.users[q.user],b=this.b,has=b.st==='held'&&b.h===q.id,live=this.ph==='play';
     let mx=0,mz=0,tb=false;
     if(u){const i=u.in||{};mx=+i.mx||0;mz=+i.mz||0;tb=!!i.turbo;const l=hyp(mx,mz);if(l>1){mx/=l;mz/=l}q.idle=l<.12?q.idle+dt:0;
@@ -122,7 +123,7 @@ export class Sim{
     const can=this.arc||q.h>1.93;q.f=Math.atan2(dx,-q.z);
     if(!behind&&can&&d>.9&&(this.arc?d<(q.tb?6.8:3.6):d<4&&q.tb&&v>3&&q.s[1]>70)){q.act='dunk';q.k=this.arc?(rnd()*5|0):(rnd()*2|0);q.sx=q.x;q.sz=q.z;q.dur=this.arc?.55+d*.1:.42+d*.07;q.f=Math.atan2(dx,-q.z);this.emit('takeoff',q.id,q.k);return}
     if(d<(v>2?3.9:1.9)){q.act='layup';q.sx=q.x;q.sz=q.z;const a=d<.01?0:Math.max(.62,Math.min(.75,d))/d;q.ex=hx-dx*a;q.ez=q.z*a;if(Math.abs(q.ex)>HX-.1)q.ex=Math.sign(hx)*(HX-.35);return}
-    q.act='shoot';q.vx*=.5;q.vz*=.5;
+    q.act='shoot';q.vx*=.5;q.vz*=.5;const[o,od]=this.near(q,1-q.team);if(o&&o.jf&&o.act==='jump'&&od<1.2)this.fouled(o,q,.5); // caught in the air by a pump fake
   }
   chance(q,d,kind,err){ // probability the shot goes in
     const[o,od]=this.near(q,1-q.team);const three=this.is3(q);let p;
@@ -188,11 +189,11 @@ export class Sim{
       case'cheer':if(q.t>1.7||this.ph==='play')q.act='';return false;
     }return false}
   contest(q){const b=this.b;if(q.k)return;const h=b.st==='held'?this.p[b.h]:null;let s=null;if(h&&h.team!==q.team&&((h.act==='shoot'||h.act==='layup')&&h.t>.2||h.act==='dunk'&&h.t>h.dur*.35&&h.t<h.dur*.92))s=h;else if(b.st==='shot'&&b.t<.22&&b.shot.kind!=='dunk'&&b.shot.team!==q.team)s=this.p[b.shot.by];
-    if(!s)return;const d=hyp(s.x-q.x,s.z-q.z);if(d<1.55){q.k=1;const pr=(.1+q.s[2]*.0032+(q.h-s.h)*.5)*(q.user?this.lv.aid*1.15:this.lv.def*(s.user?.55:1))*(s.fire?.3:1)*(s.act==='dunk'?.4:1);if(rnd()<pr){const a=q.f+(rnd()-.5)*1.4;b.x=s.x;b.z=s.z;b.y=s.y+s.h*1.4;b.st='loose';b.shot=null;b.t=0;this.last=q.team;b.vx=Math.sin(a)*4.5;b.vz=Math.cos(a)*4.5;b.vy=2.5;s.k=1;this.emit('block',q.id,s.id)}else if(d<1.3)this.fouled(q,s,.3)}}
+    if(!s)return;const d=hyp(s.x-q.x,s.z-q.z);if(d<1.55){q.k=1;const pr=(.1+q.s[2]*.0032+(q.h-s.h)*.5)*(q.user?this.lv.aid*1.15:this.lv.def*(s.user?.55:1))*(s.fire?.3:1)*(s.act==='dunk'?.4:1);if(rnd()<pr){const a=q.f+(rnd()-.5)*1.4;b.x=s.x;b.z=s.z;b.y=s.y+s.h*1.4;b.st='loose';b.shot=null;b.t=0;this.last=q.team;b.vx=Math.sin(a)*4.5;b.vz=Math.cos(a)*4.5;b.vy=2.5;s.k=1;this.emit('block',q.id,s.id)}else if(d<1.3)this.fouled(q,s,.2)}}
   swipe(q,hard){if(this.ph!=='play')return;const push=this.arc;q.act=push?'shove':'steal';q.t=0;q.cd=push?.9:.8;const b=this.b,h=b.st==='held'?this.p[b.h]:null;
     if(push){const[o,d]=this.near(q,1-q.team);if(o&&d<1.7&&!['dunk','fall'].includes(o.act)){const pr=(q.user?.72:.5*this.lv.def)*(o.user?.8:1)*(o.fire?.6:1);q.f=Math.atan2(o.x-q.x,o.z-q.z);if(rnd()<pr){const dx=(o.x-q.x)/(d||1),dz=(o.z-q.z)/(d||1);o.act='fall';o.t=0;o.vx=dx*6;o.vz=dz*6;this.emit('shove',q.id,o.id);if(h===o){b.st='loose';b.t=0;b.vx=dx*2-(o.x-q.x);b.vz=dz*2;b.vy=2.5;b.y=1}}}return}
-    if(h&&h.team!==q.team&&SHOOTING.includes(h.act)&&hyp(h.x-q.x,h.z-q.z)<1.2){this.fouled(q,h,.3);return} // reaching at someone who is shooting
-    if(h&&h.team!==q.team&&(!h.act||h.act==='fake'||isMove(h.act))){const d=hyp(h.x-q.x,h.z-q.z);if(d<1.5&&rnd()<(q.user?.36*this.lv.aid:.17*this.lv.def*(h.user?.6:1))*(.5+q.s[2]*.007)*(h.act==='spin'?.3:1)*this.reachable(q,h)){this.emit('steal',q.id,h.id);b.t=0;this.hold(q)}}}
+    if(h&&h.team!==q.team&&SHOOTING.includes(h.act)&&hyp(h.x-q.x,h.z-q.z)<1.2){this.fouled(q,h,.24);return} // reaching at someone who is shooting
+    if(h&&h.team!==q.team&&(!h.act||h.act==='fake'||isMove(h.act))){const d=hyp(h.x-q.x,h.z-q.z);if(d<1.4&&this.reachFoul(q,h,this.reachable(q,h)))return;if(d<1.5&&rnd()<(q.user?.36*this.lv.aid:.17*this.lv.def*(h.user?.6:1))*(.5+q.s[2]*.007)*(h.act==='spin'?.3:1)*this.reachable(q,h)){this.emit('steal',q.id,h.id);b.t=0;this.hold(q)}}}
   // A steal is easiest from the side the ball is on, and hard from behind the dribbler's body.
   reachable(q,h){const[rx,rz]=right(h),d=hyp(q.x-h.x,q.z-h.z)||1,side=((q.x-h.x)*rx+(q.z-h.z)*rz)/d*h.hd,front=((q.x-h.x)*Math.sin(h.f)+(q.z-h.z)*Math.cos(h.f))/d;return clamp(.8+side*.5+front*.35,.25,1.5)}
   dunker(q){return this.arc||q.h>1.93&&q.s[1]>70}
@@ -229,7 +230,7 @@ export class Sim{
   // Bodies are solid: the overlap is shared by weight, and running into someone costs speed for both.
   collide(dt){const p=this.p,b=this.b,busy=q=>q.act==='layup'||q.act==='shoot'||q.act==='dunk';for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){const a=p[i],c=p[j];if(a.y>.3||c.y>.3||a.act==='fall'||c.act==='fall')continue;let dx=c.x-a.x,dz=c.z-a.z,d=hyp(dx,dz);const foe=a.team!==c.team,m=foe?.8:.85;if(d>=m)continue;
     if(d<.01){dx=.01;dz=0;d=.01}const nx=dx/d,nz=dz/d,wa=busy(a)?5:mass(a)*(hyp(a.vx,a.vz)<1.5?1.4:1),wc=busy(c)?5:mass(c)*(hyp(c.vx,c.vz)<1.5?1.4:1),ka=wc/(wa+wc),kc=1-ka,o=m-d;a.x-=nx*o*ka;a.z-=nz*o*ka;c.x+=nx*o*kc;c.z+=nz*o*kc;
-    const close=(a.vx-c.vx)*nx+(a.vz-c.vz)*nz;if(close>0){const g=foe?1.08:.6;a.vx-=nx*close*ka*g;a.vz-=nz*close*ka*g;c.vx+=nx*close*kc*g;c.vz+=nz*close*kc*g;
+    const close=(a.vx-c.vx)*nx+(a.vz-c.vz)*nz;if(foe&&close>2.6&&this.ph==='play'&&b.st==='held'&&(b.h===a.id||b.h===c.id)){const h=p[b.h];if(this.contact(h,h===a?c:a,close))return}if(close>0){const g=foe?1.08:.6;a.vx-=nx*close*ka*g;a.vz-=nz*close*ka*g;c.vx+=nx*close*kc*g;c.vz+=nz*close*kc*g;
       if(foe&&close>4.2&&this.ph==='play'){const h=b.st==='held'?p[b.h]:null;this.emit('bump',a.id,c.id);for(const[q,k]of[[a,ka],[c,kc]])if(!q.act&&q!==h&&!q.user&&k>.42&&rnd()<.5){q.act='stun';q.t=.2}}}}}
   brain(q,dt,has,assist){
     const b=this.b,A=q.ai,ohx=this.hoop(q.team),dir=Math.sign(ohx);A.t-=dt;const go=(x,z,t,slow=.6)=>{const dx=x-q.x,dz=z-q.z,d=hyp(dx,dz);if(d<.12)return[0,0,false];const k=Math.min(1,d/slow);return[dx/d*k,dz/d*k,t]};
@@ -272,6 +273,6 @@ return go(A.tx,A.tz,Math.abs(q.x-A.tx)>7,1)}
     return go(A.tx,A.tz,false,.8)}
   between(o,q,hx){const ax=hx-q.x,az=-q.z,bx=o.x-q.x,bz=o.z-q.z;return ax*bx+az*bz>.55*hyp(ax,az)*hyp(bx,bz)}
   snap(){const r=(v,k=100)=>Math.round(v*k)/k,b=this.b;return{k:this.tick,c:r(this.clock,10),sc:Math.ceil(this.sc),q:this.q,s:this.s,ph:this.ph,pos:this.pos,dr:r(this.dr),b:[b.st,b.h,r(b.x),r(b.y),r(b.z)],e:this.ev,
-    p:this.p.map(q=>[r(q.x),r(q.z),r(q.y),r(q.f),q.act,r(q.t),q.k|0,q.user||0,r(q.turbo),(q.fire?1:0)|(q.tb?2:0)|(q.hung?4:0)|(q.hd<0?8:0)|(q.nod?16:0),r(q.dur||0),q.pts])}}
+    p:this.p.map(q=>[r(q.x),r(q.z),r(q.y),r(q.f),q.act,r(q.t),q.k|0,q.user||0,r(q.turbo),(q.fire?1:0)|(q.tb?2:0)|(q.hung?4:0)|(q.hd<0?8:0)|(q.nod?16:0),r(q.dur||0),q.pts,q.sk]),tf:this.tf}}
 }
-Object.assign(Sim.prototype,rules);
+Object.assign(Sim.prototype,rules,fouls);
