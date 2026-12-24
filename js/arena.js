@@ -36,9 +36,9 @@ export function buildArena(ren,scene,home,away,img,hi,img2){
   const[ft,fr]=floorTextures(home,img,hi?4096:2048);const floor=new T.Mesh(new T.PlaneGeometry(FX*2,FZ*2),M({map:ft,roughnessMap:fr,roughness:.95,metalness:0,envMapIntensity:.4}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);
   const under=new T.Mesh(new T.PlaneGeometry(90,70),M({color:'#0c0d12',roughness:.9}));under.rotation.x=-Math.PI/2;under.position.y=-.03;under.receiveShadow=true;g.add(under);
   // hoops
-  const steel=M({color:'#23262e',roughness:.4,metalness:.7}),pad=M({color:home.c1,roughness:.6}),rimM=M({color:'#ff4a12',roughness:.35,metalness:.4,emissive:'#5a1200'}),nets=[];
+  const steel0=M({color:'#23262e',roughness:.4,metalness:.7}),pad0=M({color:home.c1,roughness:.6}),rim0=M({color:'#ff4a12',roughness:.35,metalness:.4,emissive:'#5a1200'}),nets=[];
   const[bc,bx]=cv(512,300);bx.clearRect(0,0,512,300);bx.fillStyle='rgba(200,225,240,.13)';bx.fillRect(0,0,512,300);bx.strokeStyle='#fff';bx.lineWidth=14;bx.strokeRect(7,7,498,286);bx.lineWidth=9;bx.strokeRect(170,130,172,128);const bt=tex(bc);
-  for(const d of[-1,1]){const h=new T.Group();h.position.x=d*HX;g.add(h);const add=(ge,m,x,y,z,sh=true)=>{const o=new T.Mesh(ge,m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;h.add(o);return o};
+  const seen=[];for(const d of[-1,1]){const[steel,pad,rimM]=[steel0,pad0,rim0].map(m=>{const c=m.clone();c.transparent=true;return c}),h=new T.Group();h.position.x=d*HX;g.add(h);const add=(ge,m,x,y,z,sh=true)=>{const o=new T.Mesh(ge,m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;h.add(o);return o};
     const gl=add(new T.BoxGeometry(.04,1.07,1.83),new T.MeshPhysicalMaterial({map:bt,transparent:true,roughness:.06,metalness:0,envMapIntensity:1.6,side:T.DoubleSide,depthWrite:false}),d*.4,3.42,0,false);
     const mk=(x,y,z,w,hh,dd,m=steel)=>add(new T.BoxGeometry(w,hh,dd),m,x,y,z);mk(d*.4,2.84,0,.09,.1,1.86,pad);mk(d*.4,3.96,0,.06,.05,1.86);mk(d*.4,3.42,.93,.06,1.1,.05);mk(d*.4,3.42,-.93,.06,1.1,.05);
     const arm=mk(d*1.65,3.15,0,2.5,.22,.26);arm.rotation.z=d*-.16;const arm2=mk(d*1.7,2.75,0,2.6,.12,.18);arm2.rotation.z=d*-.3;mk(d*3.05,1.55,0,.42,3.1,.5,pad);mk(d*3.55,.42,0,2,.84,1.5,pad);
@@ -47,7 +47,7 @@ export function buildArena(ren,scene,home,away,img,hi,img2){
     const seg=14,rows=9,pos=[],ix=[];for(let r=0;r<=rows;r++)for(let i=0;i<seg;i++)pos.push(0,0,0);for(let r=0;r<rows;r++)for(let i=0;i<seg;i++){const a=r*seg+i,b=(r+1)*seg+(i+(r%2))%seg,e=(r+1)*seg+(i+(r%2)+seg-1)%seg;ix.push(a,b,a,e)}
     const ng=new T.BufferGeometry();ng.setAttribute('position',new T.Float32BufferAttribute(pos,3));ng.setIndex(ix);const nm=new T.LineSegments(ng,new T.LineBasicMaterial({color:'#f4f4f4',transparent:true,opacity:.92}));nm.position.y=RIM;nm.frustumCulled=false;h.add(nm);nets.push({g:ng,d,a:0,seg,rows,sx:0,sz:0});
     // shot clock
-    const[sc,sx]=cv(128,96),st=tex(sc);add(new T.BoxGeometry(.12,.42,.6),new T.MeshBasicMaterial({map:st,toneMapped:false}),d*.42,4.35,0,false);nets.at(-1).clock=[sx,st,-1]}
+    const[sc,sx]=cv(128,96),st=tex(sc);add(new T.BoxGeometry(.12,.42,.6),new T.MeshBasicMaterial({map:st,toneMapped:false}),d*.42,4.35,0,false);nets.at(-1).clock=[sx,st,-1];const ms=new Set;h.traverse(o=>o.material&&ms.add(o.material));for(const m of ms){m.transparent=true;m.userData.o=m.opacity}seen.push({d,ms,a:1,clock:h.children.at(-1)})}
   // The stands. The near side is only there for cameras inside the court (replays, contests, the free camera); the usual camera sits in it.
   const near=new T.Group();near.visible=false;g.add(near);const bowl=buildBowl(g,near,home,img,hi,u),feet=footShadows(12,hi);g.add(feet.mesh);
   // lights
@@ -58,7 +58,8 @@ export function buildArena(ren,scene,home,away,img,hi,img2){
   eb(60,40,0,-2,0,-Math.PI/2,0,em('#b07a45',.55));for(let i=-3;i<=3;i++)for(const z of[-6,0,6])eb(3,1.1,i*4.6,12,z,Math.PI/2,0,em('#fff6e8',14));eb(60,8,0,3,-18,0,0,em('#3a3f55',.8));eb(60,8,0,3,18,0,0,em('#3a3f55',.8));eb(60,1.2,0,1,-17,0,0,em(home.c1,2));
   const pm=new T.PMREMGenerator(ren),env=pm.fromScene(es,.03);scene.environment=env.texture;scene.environmentIntensity=.62;scene.fog=new T.Fog('#0a0b10',38,120);scene.background=new T.Color('#05060a');
   const extra=dress(ren,g,home,away,[img,img2],u);let hypeT=0;
-  return{group:g,floor,nets,near,feet,score:extra.score,joy:extra.joy,flash:extra.flash,hype(v){hypeT=Math.max(hypeT,v)},swish(d,p=1){const n=nets.find(n=>n.d===d);if(n)n.a=p},
+  return{group:g,floor,nets,near,feet,score:extra.score,joy:extra.joy,flash:extra.flash,hype(v){hypeT=Math.max(hypeT,v)},// The hoop fades when the camera at x looks through it from behind.
+    ghost(x){for(const s of seen){const a=Math.max(.13,Math.min(1,1-(x*s.d-9.5)/2.5));if(a===s.a)continue;s.a=a;for(const m of s.ms)m.opacity=m.userData.o*a;s.clock.visible=a>.8}},swish(d,p=1){const n=nets.find(n=>n.d===d);if(n)n.a=p},
     update(dt,t,sc){extra.update(dt);sc=Math.ceil(sc);u.time.value=t;hypeT=Math.max(.13,hypeT-dt*.42);u.hype.value+=(Math.min(1.1,hypeT)-u.hype.value)*Math.min(1,dt*7);bowl.led.offset.x=(t*.02)%1;
       for(const n of nets){n.a=Math.max(0,n.a-dt*1.5);const p=n.g.attributes.position,s=n.a;let k=0;for(let r=0;r<=n.rows;r++){const v=r/n.rows,rad=RR*(1-.42*Math.pow(v,.8))+Math.sin(s*9+v*5)*.05*s*v,y=-.45*v+Math.max(0,s-.5)*Math.sin(s*14)*.16*v*v;for(let i=0;i<n.seg;i++){const a=(i+(r%2)*.5)/n.seg*Math.PI*2;p.setXYZ(k++,Math.cos(a)*rad+Math.sin(t*1.7+v)*.006*v,y,Math.sin(a)*rad)}}p.needsUpdate=true;
         const c=n.clock;if(c[2]!==sc){c[2]=sc;c[0].fillStyle='#050505';c[0].fillRect(0,0,128,96);c[0].fillStyle='#ff3b1f';c[0].font='900 84px "Arial Narrow",Arial,sans-serif';c[0].textAlign='center';c[0].textBaseline='middle';if(sc>=0)c[0].fillText(sc,64,52);c[1].needsUpdate=true}}},
