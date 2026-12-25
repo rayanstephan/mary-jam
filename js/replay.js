@@ -22,7 +22,7 @@ export class Show{
   // Puts everyone back where they stood when the replay was opened.
   close(){for(const[p,a]of this.live)read(p,a,a,0,0);this.v.ball.position.copy(this.ball[0]);this.v.ball.quaternion.copy(this.ball[1])}
   step(dt){
-    const{v,c}=this,at=c.at,near=at&&this.t>at-.75&&this.t<at+.35;this.t+=dt*(near?.35:.8);if(this.t>=this.end)return false;this.pose(dt);this.camera(dt);return true}
+    const{v,c}=this,at=c.at,near=at&&this.t>at-.75&&this.t<at+.35;this.t+=dt*(near?.35:.8);if(this.t>=this.end)return false;this.pose(dt);this.camera(dt);if(v.smear)v.smear.track(v,dt*(near?.35:.8));return true}
   // Replay mode: the viewer picks the speed and the moment, and `free` leaves the camera to them.
   roll(dt,speed,free){this.t=Math.min(this.end,this.t+dt*speed);this.pose(dt*speed);if(free)this.look=null;else this.camera(dt)}
   get from(){return this.c.f[0].t}

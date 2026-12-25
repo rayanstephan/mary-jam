@@ -258,6 +258,8 @@ export class Sim{
       if((q.key||0)>1.7){A.cut=0;A.t=1.2;A.tx=ohx-dir*3.5;A.tz=(q.z<0?-1:1)*4.4}
       if(b.st==='pass'&&b.to===q.id)return go(q.x+(b.x-q.x)*.2,q.z+(b.z-q.z)*.2,false);if(!A.tx)A.t=0;
       const h=b.st==='held'?this.p[b.h]:null;if(h&&!A.cut&&A.t<1.4&&hyp(h.x-A.tx,h.z-A.tz)<2.6&&Math.abs(h.x-ohx)<9){A.tz=clamp(A.tz+(A.tz>=h.z?3.4:-3.4),-6.6,6.6);A.tx=ohx-dir*clamp(Math.abs(ohx-A.tx)+.8,3,8);A.t=1.4} // make room for the drive
+// keep the floor spread: whoever has the later place in the team drifts away from a team-mate nearby
+if(!A.cut&&this.n>2&&!this.ct&&Math.abs(q.x-ohx)<9.5){let best=null,bd=3.3;for(const o of this.p)if(o!==q&&o.team===q.team&&!o.ai.cut&&(o.slot<q.slot||o.user||h===o)){const d=hyp(o.x-q.x,o.z-q.z);if(d<bd){bd=d;best=o}}if(best){const l=bd||1;let ux=(q.x-best.x)/l,uz=(q.z-best.z)/l;if(bd<.1)uz=1;const X=clamp(q.x+ux*2.4,-HL+1.2,HL-1.2),Z=clamp(q.z+uz*2.4,-6.9,6.9),k=(3.3-bd)/3.3;A.tx+=(X-A.tx)*Math.min(1,dt*3*k+.02*k);A.tz+=(Z-A.tz)*Math.min(1,dt*3*k+.02*k);const g=go(X,Z,false,1);if(hyp(X-q.x,Z-q.z)>.5)return g}}
 if(!A.cut&&q.still>.3&&hyp(A.tx-q.x,A.tz-q.z)<.9)return[0,0,false];const g=go(A.tx,A.tz,Math.abs(q.x-A.tx)>7,1);if(!A.cut&&!g[2]){g[0]*=.7;g[1]*=.7}return g} // off the ball people jog to a spot and sprint only on a cut
     // defence: stay between your player and the basket, reading them a beat late; press shooters, sag off drivers, help in the lane
     const foes=this.p.filter(o=>o.team!==q.team&&!o.rest),m=foes[q.slot]||foes[0],hx=-ohx,on=b.st==='held'&&b.h===m.id,iq=!assist&&this.grade(q).iq,L=assist?1:this.grade(q).def,lag=1-Math.exp(-dt*(assist?14:4+L*7));A.vx=(A.vx||0)+(m.vx-(A.vx||0))*lag;A.vz=(A.vz||0)+(m.vz-(A.vz||0))*lag;

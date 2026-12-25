@@ -41,7 +41,7 @@ export function belt(b,others){const N=48,cloth=new Float32Array(N),band=new Flo
   const bin=(x,z)=>((Math.atan2(x,z)/6.28318+1)%1)*N,max=(a,k,r)=>{k=(k+N)%N;if(r>a[k])a[k]=r};
   for(let i=0;i<b.length;i+=3){const k=Math.floor(bin(b[i],b[i+2]-zc)),r=Math.hypot(b[i],b[i+2]-zc);for(const d of[-1,0,1])max(band,k+d,r)}
   for(const o of others)for(let i=0;i<o.length;i+=3){if(o[i+1]<lo-.02||o[i+1]>hi+.03)continue;const k=Math.floor(bin(o[i],o[i+2]-zc)),r=Math.hypot(o[i],o[i+2]-zc);for(const d of[-2,-1,0,1,2])max(cloth,k+d,r)}
-  let out=cloth.map((r,k)=>r&&band[k]?Math.min(.09,Math.max(0,r+.011-band[k])):0);for(let n=0;n<3;n++)out=out.map((v,k)=>(out[(k+N-1)%N]+2*v+out[(k+1)%N])/4);
+  let out=cloth.map((r,k)=>r&&band[k]?Math.min(.09,Math.max(0,r+.005-band[k])):0);for(let n=0;n<3;n++)out=out.map((v,k)=>(out[(k+N-1)%N]+2*v+out[(k+1)%N])/4);
   for(let i=0;i<b.length;i+=3){const x=b[i],z=b[i+2]-zc,f=bin(x,z)-.5,k=Math.floor(f),t=f-k,e=out[(k+N)%N]*(1-t)+out[(k+1)%N]*t,r=Math.hypot(x,z)||1;b[i]+=x/r*e;b[i+2]+=z/r*e}}
 export function edges(ix,n){const m=new Map(),o=new Uint8Array(n);for(let i=0;i<ix.length;i+=3)for(let e=0;e<3;e++){const a=ix[i+e],b=ix[i+(e+1)%3],k=Math.min(a,b)*65536+Math.max(a,b);m.set(k,(m.get(k)||0)+1)}for(const[k,c]of m)if(c===1){o[k/65536|0]=1;o[k%65536]=1}return o}
 export const refAttr=()=>new T.BufferAttribute(REF,3);
