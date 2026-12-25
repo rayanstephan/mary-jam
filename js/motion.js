@@ -16,6 +16,8 @@ export function init(meta,buf,bones,rest){
   const P=rest.map(r=>r.slice()),T=NB*4,o=new Float32Array(T+3),feet=new Float32Array(n*6),hands=new Float32Array(n*2);
   const chain=(tip,leaf)=>{const l=[];for(let b=tip;b>=0;b=bones[b][1])l.unshift(b);let p=[o[T],o[T+1],o[T+2]],q=[o[0],o[1],o[2],o[3]];for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],d=rot(q,0,[P[b][0]-P[a][0],P[b][1]-P[a][1],P[b][2]-P[a][2]]);p=[p[0]+d[0],p[1]+d[1],p[2]+d[2]];const r=[0,0,0,0];qmul(r,0,q[0],q[1],q[2],q[3],o[b*4],o[b*4+1],o[b*4+2],o[b*4+3]);q=r}return p};
   for(let f=0;f<n;f++){pose(f,0,o);const a=chain(idx.toeL),b=chain(idx.toeR);feet.set(a,f*6);feet.set(b,f*6+3);hands[f*2]=chain(idx.handL)[1];hands[f*2+1]=chain(idx.handR)[1]}
+  // A few of the running clips have jumps over hurdles in them. Nobody hurdles in basketball: those moments are never picked, and a clip is left before it gets there.
+  for(const[,k,s,l]of M.clips){if(k==='s')continue;for(let i=0;i<l;i++){if(Math.min(feet[(s+i)*6+1],feet[(s+i)*6+4])<.27)continue;for(let j=Math.max(0,i-9);j<Math.min(l,i+10);j++)M.kind[s+j]=3;for(let j=i-9;j>=0&&M.kind[s+j]!==3;j--)M.left[s+j]=Math.min(M.left[s+j],i-9-j)}}
   M.X=[new Float32Array(n*NF),new Float32Array(n*NF)];const X=M.X[0];
   for(const[,k,s,l]of M.clips)for(let i=0;i<l;i++){const f=s+i,g=f*NF,j=Math.min(i,l-2)+s,rt=root(j);
     for(let e=0;e<6;e++)X[g+e]=feet[f*6+e];
